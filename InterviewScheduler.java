@@ -1,11 +1,8 @@
-import java.io.BufferedReader;
-import java.io.BufferedWriter;
-import java.io.File;
-import java.io.FileReader;
-import java.io.FileWriter;
-import java.io.IOException;
+import java.sql.Connection;
+import java.sql.PreparedStatement;
+import java.sql.ResultSet;
+import java.sql.SQLException;
 import java.util.ArrayList;
-import java.util.Collections;
 
 public class InterviewScheduler {
 
@@ -49,9 +46,7 @@ public class InterviewScheduler {
     }
 
     private final ArrayList<InterviewSlot> scheduleList;
-    private static final String FILE_NAME = "interviews.txt";
 
-    // Campus venue allocations for placement drives
     private static final String[] VENUES = {
             "Interview Room A",
             "Interview Room B",
@@ -70,22 +65,19 @@ public class InterviewScheduler {
 
     public InterviewScheduler() {
         this.scheduleList = new ArrayList<>();
-        loadFromFile();
+        loadFromDB();
     }
 
     public ArrayList<InterviewSlot> getScheduleList() {
         return scheduleList;
     }
 
-    // Schedules eligible students in non-overlapping interview slots
-    // Prioritizes candidates with higher academic standing first
     public int autoSchedule(Company company, ArrayList<Student> eligibleStudents, String roundName, String driveDate) {
         if (eligibleStudents == null || eligibleStudents.isEmpty()) {
             System.out.println("Notice: No eligible candidate pool provided to schedule.");
             return 0;
         }
 
-        // Sort candidates so higher CGPA students get assigned first
         ArrayList<Student> sortedCandidates = new ArrayList<>(eligibleStudents);
         sortedCandidates.sort((a, b) -> Double.compare(b.getCgpa(), a.getCgpa()));
 
@@ -115,11 +107,11 @@ public class InterviewScheduler {
                             driveDate
                     );
                     scheduleList.add(newSlot);
+                    insertSlotIntoDB(newSlot);
                     assignedCount++;
                     slotFound = true;
                 }
 
-                // Advance venue and time pointers
                 venueIndex++;
                 if (venueIndex >= VENUES.length) {
                     venueIndex = 0;
@@ -134,19 +126,17 @@ public class InterviewScheduler {
             }
         }
 
-        saveToFile();
         return assignedCount;
     }
 
-    // Verifies whether a room is in use at the same date/time OR candidate has concurrent round
     public boolean hasClash(String room, String time, String date, String studentId) {
         for (InterviewSlot existing : scheduleList) {
             if (existing.getDate().equalsIgnoreCase(date) && existing.getTimeSlot().equalsIgnoreCase(time)) {
                 if (existing.getRoom().equalsIgnoreCase(room)) {
-                    return true; // Room overlap
+                    return true;
                 }
                 if (existing.getStudentId().equalsIgnoreCase(studentId)) {
-                    return true; // Candidate double-booking
+                    return true;
                 }
             }
         }
@@ -175,41 +165,58 @@ public class InterviewScheduler {
 
     public void clearAllSchedules() {
         scheduleList.clear();
-        saveToFile();
+        clearAllSlotsInDB();
         System.out.println("Schedule table successfully cleared.");
     }
 
-    public void saveToFile() {
-        try (BufferedWriter writer = new BufferedWriter(new FileWriter(FILE_NAME))) {
-            for (InterviewSlot slot : scheduleList) {
-                writer.write(slot.toString());
-                writer.newLine();
-            }
-        } catch (IOException e) {
-            System.out.println("Error saving interview timetable: " + e.getMessage());
+    private void insertSlotIntoDB(InterviewSlot slot) {
+        String sql = "INSERT INTO interview_slots " +
+                     "(slot_id, student_id, student_name, company_name, round_name, room, time_slot, drive_date) " +
+                     "VALUES (?, ?, ?, ?, ?, ?, ?, ?)";
+        try (PreparedStatement ps = DBConnection.getConnection().prepareStatement(sql)) {
+            ps.setString(1, slot.getSlotId());
+            ps.setString(2, slot.getStudentId());
+            ps.setString(3, slot.getStudentName());
+            ps.setString(4, slot.getCompanyName());
+            ps.setString(5, slot.getRoundName());
+            ps.setString(6, slot.getRoom());
+            ps.setString(7, slot.getTimeSlot());
+            ps.setString(8, slot.getDate());
+            ps.executeUpdate();
+        } catch (SQLException e) {
+            System.out.println("DB Insert Error (interview slot): " + e.getMessage());
         }
     }
 
-    public void loadFromFile() {
-        File file = new File(FILE_NAME);
-        if (!file.exists()) return;
+    private void clearAllSlotsInDB() {
+        String sql = "DELETE FROM interview_slots";
+        try (PreparedStatement ps = DBConnection.getConnection().prepareStatement(sql)) {
+            ps.executeUpdate();
+        } catch (SQLException e) {
+            System.out.println("DB Delete Error (interview slots): " + e.getMessage());
+        }
+    }
 
-        try (BufferedReader reader = new BufferedReader(new FileReader(file))) {
-            String line;
-            while ((line = reader.readLine()) != null) {
-                line = line.trim();
-                if (line.isEmpty()) continue;
-                String[] tokens = line.split(",");
-                if (tokens.length >= 8) {
-                    InterviewSlot slot = new InterviewSlot(
-                            tokens[0].trim(), tokens[1].trim(), tokens[2].trim(), tokens[3].trim(),
-                            tokens[4].trim(), tokens[5].trim(), tokens[6].trim(), tokens[7].trim()
-                    );
-                    scheduleList.add(slot);
-                }
+    public void loadFromDB() {
+        String sql = "SELECT slot_id, student_id, student_name, company_name, round_name, room, time_slot, drive_date " +
+                     "FROM interview_slots";
+        try (PreparedStatement ps = DBConnection.getConnection().prepareStatement(sql);
+             ResultSet rs = ps.executeQuery()) {
+            while (rs.next()) {
+                InterviewSlot slot = new InterviewSlot(
+                        rs.getString("slot_id"),
+                        rs.getString("student_id"),
+                        rs.getString("student_name"),
+                        rs.getString("company_name"),
+                        rs.getString("round_name"),
+                        rs.getString("room"),
+                        rs.getString("time_slot"),
+                        rs.getString("drive_date")
+                );
+                scheduleList.add(slot);
             }
-        } catch (IOException e) {
-            System.out.println("Notice: Could not load interview schedule file: " + e.getMessage());
+        } catch (SQLException e) {
+            System.out.println("Notice: Could not load interview slots from database: " + e.getMessage());
         }
     }
 }

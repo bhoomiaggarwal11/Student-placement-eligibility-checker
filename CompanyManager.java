@@ -1,9 +1,7 @@
-import java.io.BufferedReader;
-import java.io.BufferedWriter;
-import java.io.File;
-import java.io.FileReader;
-import java.io.FileWriter;
-import java.io.IOException;
+import java.sql.Connection;
+import java.sql.PreparedStatement;
+import java.sql.ResultSet;
+import java.sql.SQLException;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.Map;
@@ -11,11 +9,10 @@ import java.util.Map;
 public class CompanyManager {
 
     private final Map<String, Company> companyRegistry;
-    private static final String FILE_NAME = "companies.txt";
 
     public CompanyManager() {
         this.companyRegistry = new LinkedHashMap<>();
-        loadFromFile();
+        loadFromDB();
     }
 
     private void validateCompanyCriteria(Company company) throws ValidationException {
@@ -42,8 +39,8 @@ public class CompanyManager {
                 throw new DuplicateRecordException("Company", normalizedId);
             }
 
+            insertIntoDB(company, normalizedId);
             companyRegistry.put(normalizedId, company);
-            saveToFile();
             System.out.println("Success: Company registered [" + normalizedId + " - " + company.getCompanyName() + "].");
             return true;
         } catch (DuplicateRecordException | ValidationException e) {
@@ -96,7 +93,7 @@ public class CompanyManager {
             existing.setMaximumBacklogs(newMaxBacklogs);
             existing.setEligibleBranches(newBranches != null ? newBranches : new ArrayList<>());
 
-            saveToFile();
+            updateInDB(existing);
             System.out.println("Success: Company criteria updated [" + key + "].");
             return true;
         } catch (ValidationException e) {
@@ -111,8 +108,8 @@ public class CompanyManager {
             System.out.println("Lookup Error: Company ID '" + companyId + "' not found.");
             return false;
         }
+        deleteFromDB(key);
         companyRegistry.remove(key);
-        saveToFile();
         System.out.println("Success: Company record removed [" + key + "].");
         return true;
     }
@@ -125,48 +122,107 @@ public class CompanyManager {
         return companyRegistry.size();
     }
 
-    public void saveToFile() {
-        try (BufferedWriter writer = new BufferedWriter(new FileWriter(FILE_NAME))) {
-            for (Company c : companyRegistry.values()) {
-                writer.write(c.toString());
-                writer.newLine();
+    private void insertIntoDB(Company c, String normalizedId) {
+        String sqlCompany = "INSERT INTO companies (company_id, company_name, minimum_cgpa, maximum_backlogs) " +
+                            "VALUES (?, ?, ?, ?)";
+        String sqlBranch  = "INSERT INTO company_branches (company_id, branch) VALUES (?, ?)";
+        Connection conn = DBConnection.getConnection();
+        try {
+            conn.setAutoCommit(false);
+            try (PreparedStatement ps = conn.prepareStatement(sqlCompany)) {
+                ps.setString(1, normalizedId);
+                ps.setString(2, c.getCompanyName());
+                ps.setDouble(3, c.getMinimumCgpa());
+                ps.setInt(4, c.getMaximumBacklogs());
+                ps.executeUpdate();
             }
-        } catch (IOException e) {
-            System.out.println("File write error: " + e.getMessage());
+            for (String branch : c.getEligibleBranches()) {
+                try (PreparedStatement ps = conn.prepareStatement(sqlBranch)) {
+                    ps.setString(1, normalizedId);
+                    ps.setString(2, branch.toUpperCase());
+                    ps.executeUpdate();
+                }
+            }
+            conn.commit();
+        } catch (SQLException e) {
+            try { conn.rollback(); } catch (SQLException ignored) {}
+            System.out.println("DB Insert Error (company): " + e.getMessage());
+        } finally {
+            try { conn.setAutoCommit(true); } catch (SQLException ignored) {}
         }
     }
 
-    public void loadFromFile() {
-        File file = new File(FILE_NAME);
-        if (!file.exists()) return;
-
-        try (BufferedReader reader = new BufferedReader(new FileReader(file))) {
-            String line;
-            while ((line = reader.readLine()) != null) {
-                line = line.trim();
-                if (line.isEmpty()) continue;
-                String[] parts = line.split(",");
-                if (parts.length >= 4) {
-                    String id = parts[0].trim();
-                    String name = parts[1].trim();
-                    double minCgpa = Double.parseDouble(parts[2].trim());
-                    int maxBacklogs = Integer.parseInt(parts[3].trim());
-                    ArrayList<String> branches = new ArrayList<>();
-                    if (parts.length >= 5 && !parts[4].trim().isEmpty()) {
-                        String[] branchTokens = parts[4].split(";");
-                        for (String b : branchTokens) {
-                            String trimmed = b.trim();
-                            if (!trimmed.isEmpty()) {
-                                branches.add(trimmed.toUpperCase());
-                            }
-                        }
-                    }
-                    Company company = new Company(id, name, minCgpa, maxBacklogs, branches);
-                    companyRegistry.put(id.toUpperCase(), company);
+    private void updateInDB(Company c) {
+        String sqlCompany     = "UPDATE companies SET company_name=?, minimum_cgpa=?, maximum_backlogs=? WHERE company_id=?";
+        String sqlDeleteBranch = "DELETE FROM company_branches WHERE company_id=?";
+        String sqlBranch      = "INSERT INTO company_branches (company_id, branch) VALUES (?, ?)";
+        Connection conn = DBConnection.getConnection();
+        try {
+            conn.setAutoCommit(false);
+            try (PreparedStatement ps = conn.prepareStatement(sqlCompany)) {
+                ps.setString(1, c.getCompanyName());
+                ps.setDouble(2, c.getMinimumCgpa());
+                ps.setInt(3, c.getMaximumBacklogs());
+                ps.setString(4, c.getCompanyId().toUpperCase());
+                ps.executeUpdate();
+            }
+            try (PreparedStatement ps = conn.prepareStatement(sqlDeleteBranch)) {
+                ps.setString(1, c.getCompanyId().toUpperCase());
+                ps.executeUpdate();
+            }
+            for (String branch : c.getEligibleBranches()) {
+                try (PreparedStatement ps = conn.prepareStatement(sqlBranch)) {
+                    ps.setString(1, c.getCompanyId().toUpperCase());
+                    ps.setString(2, branch.toUpperCase());
+                    ps.executeUpdate();
                 }
             }
-        } catch (Exception e) {
-            System.out.println("Notice: Could not parse previous company file: " + e.getMessage());
+            conn.commit();
+        } catch (SQLException e) {
+            try { conn.rollback(); } catch (SQLException ignored) {}
+            System.out.println("DB Update Error (company): " + e.getMessage());
+        } finally {
+            try { conn.setAutoCommit(true); } catch (SQLException ignored) {}
+        }
+    }
+
+    private void deleteFromDB(String companyId) {
+        String sql = "DELETE FROM companies WHERE company_id=?";
+        try (PreparedStatement ps = DBConnection.getConnection().prepareStatement(sql)) {
+            ps.setString(1, companyId);
+            ps.executeUpdate();
+        } catch (SQLException e) {
+            System.out.println("DB Delete Error (company): " + e.getMessage());
+        }
+    }
+
+    public void loadFromDB() {
+        String sqlCompanies = "SELECT company_id, company_name, minimum_cgpa, maximum_backlogs FROM companies";
+        String sqlBranches  = "SELECT branch FROM company_branches WHERE company_id=?";
+        Connection conn = DBConnection.getConnection();
+        try (PreparedStatement ps = conn.prepareStatement(sqlCompanies);
+             ResultSet rs = ps.executeQuery()) {
+            while (rs.next()) {
+                String id      = rs.getString("company_id");
+                String name    = rs.getString("company_name");
+                double minCgpa = rs.getDouble("minimum_cgpa");
+                int maxBack    = rs.getInt("maximum_backlogs");
+
+                ArrayList<String> branches = new ArrayList<>();
+                try (PreparedStatement bps = conn.prepareStatement(sqlBranches)) {
+                    bps.setString(1, id);
+                    try (ResultSet brs = bps.executeQuery()) {
+                        while (brs.next()) {
+                            branches.add(brs.getString("branch"));
+                        }
+                    }
+                }
+
+                Company company = new Company(id, name, minCgpa, maxBack, branches);
+                companyRegistry.put(id.toUpperCase(), company);
+            }
+        } catch (SQLException e) {
+            System.out.println("Notice: Could not load companies from database: " + e.getMessage());
         }
     }
 }

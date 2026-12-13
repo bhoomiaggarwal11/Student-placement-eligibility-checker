@@ -4,15 +4,19 @@ import java.util.Scanner;
 public class Main {
 
     static Scanner scanner = new Scanner(System.in);
-    static StudentManager studentManager = new StudentManager();
-    static CompanyManager companyManager = new CompanyManager();
-    static InterviewScheduler scheduler = new InterviewScheduler();
+    static StudentManager studentManager;
+    static CompanyManager companyManager;
+    static InterviewScheduler scheduler;
 
     static boolean isAdminLoggedIn = false;
     static final String ADMIN_USERNAME = "admin";
     static final String ADMIN_PASSWORD = "admin123";
 
     public static void main(String[] args) {
+        DBInitializer.initialize();
+        studentManager = new StudentManager();
+        companyManager = new CompanyManager();
+        scheduler      = new InterviewScheduler();
         System.out.println("Loaded " + studentManager.getStudentCount() + " students and "
                 + companyManager.getCompanyCount() + " companies.");
         ReportGenerator.syncLiveDashboard(studentManager.getAllStudents(), companyManager.getAllCompanies());
@@ -52,6 +56,7 @@ public class Main {
                     break;
                 case 10:
                     System.out.println("Data saved. Goodbye!");
+                    DBConnection.close();
                     running = false;
                     break;
                 default:

@@ -1,9 +1,7 @@
-import java.io.BufferedReader;
-import java.io.BufferedWriter;
-import java.io.File;
-import java.io.FileReader;
-import java.io.FileWriter;
-import java.io.IOException;
+import java.sql.Connection;
+import java.sql.PreparedStatement;
+import java.sql.ResultSet;
+import java.sql.SQLException;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.Map;
@@ -11,11 +9,10 @@ import java.util.Map;
 public class StudentManager {
 
     private final Map<String, Student> studentRegistry;
-    private static final String FILE_NAME = "students.txt";
 
     public StudentManager() {
         this.studentRegistry = new LinkedHashMap<>();
-        loadFromFile();
+        loadFromDB();
     }
 
     private void validateStudentData(Student s) throws ValidationException {
@@ -48,8 +45,8 @@ public class StudentManager {
                 throw new DuplicateRecordException("Student", normalizedId);
             }
 
+            insertIntoDB(student, normalizedId);
             studentRegistry.put(normalizedId, student);
-            saveToFile();
             System.out.println("Success: Student record saved [" + normalizedId + "].");
             return true;
         } catch (DuplicateRecordException | ValidationException e) {
@@ -96,7 +93,7 @@ public class StudentManager {
             existing.setCgpa(newCgpa);
             existing.setBacklogs(newBacklogs);
 
-            saveToFile();
+            updateInDB(existing);
             System.out.println("Success: Student record updated [" + key + "].");
             return true;
         } catch (ValidationException e) {
@@ -111,8 +108,8 @@ public class StudentManager {
             System.out.println("Lookup Error: Student ID '" + studentId + "' not found.");
             return false;
         }
+        deleteFromDB(key);
         studentRegistry.remove(key);
-        saveToFile();
         System.out.println("Success: Student record removed [" + key + "].");
         return true;
     }
@@ -125,43 +122,70 @@ public class StudentManager {
         return studentRegistry.size();
     }
 
-    public void saveToFile() {
-        try (BufferedWriter writer = new BufferedWriter(new FileWriter(FILE_NAME))) {
-            for (Student s : studentRegistry.values()) {
-                writer.write(s.toString());
-                writer.newLine();
-            }
-        } catch (IOException e) {
-            System.out.println("File write error: " + e.getMessage());
+    private void insertIntoDB(Student s, String normalizedId) {
+        String sql = "INSERT INTO students (student_id, name, email, phone, branch, semester, cgpa, backlogs) " +
+                     "VALUES (?, ?, ?, ?, ?, ?, ?, ?)";
+        try (PreparedStatement ps = DBConnection.getConnection().prepareStatement(sql)) {
+            ps.setString(1, normalizedId);
+            ps.setString(2, s.getName());
+            ps.setString(3, s.getEmail());
+            ps.setString(4, s.getPhone());
+            ps.setString(5, s.getBranch());
+            ps.setInt(6, s.getSemester());
+            ps.setDouble(7, s.getCgpa());
+            ps.setInt(8, s.getBacklogs());
+            ps.executeUpdate();
+        } catch (SQLException e) {
+            System.out.println("DB Insert Error (student): " + e.getMessage());
         }
     }
 
-    public void loadFromFile() {
-        File file = new File(FILE_NAME);
-        if (!file.exists()) return;
+    private void updateInDB(Student s) {
+        String sql = "UPDATE students SET name=?, email=?, phone=?, branch=?, semester=?, cgpa=?, backlogs=? " +
+                     "WHERE student_id=?";
+        try (PreparedStatement ps = DBConnection.getConnection().prepareStatement(sql)) {
+            ps.setString(1, s.getName());
+            ps.setString(2, s.getEmail());
+            ps.setString(3, s.getPhone());
+            ps.setString(4, s.getBranch());
+            ps.setInt(5, s.getSemester());
+            ps.setDouble(6, s.getCgpa());
+            ps.setInt(7, s.getBacklogs());
+            ps.setString(8, s.getStudentId().toUpperCase());
+            ps.executeUpdate();
+        } catch (SQLException e) {
+            System.out.println("DB Update Error (student): " + e.getMessage());
+        }
+    }
 
-        try (BufferedReader reader = new BufferedReader(new FileReader(file))) {
-            String line;
-            while ((line = reader.readLine()) != null) {
-                line = line.trim();
-                if (line.isEmpty()) continue;
-                String[] tokens = line.split(",");
-                if (tokens.length >= 8) {
-                    String id = tokens[0].trim();
-                    String name = tokens[1].trim();
-                    String email = tokens[2].trim();
-                    String phone = tokens[3].trim();
-                    String branch = tokens[4].trim();
-                    int sem = Integer.parseInt(tokens[5].trim());
-                    double cgpa = Double.parseDouble(tokens[6].trim());
-                    int backlogs = Integer.parseInt(tokens[7].trim());
+    private void deleteFromDB(String studentId) {
+        String sql = "DELETE FROM students WHERE student_id=?";
+        try (PreparedStatement ps = DBConnection.getConnection().prepareStatement(sql)) {
+            ps.setString(1, studentId);
+            ps.executeUpdate();
+        } catch (SQLException e) {
+            System.out.println("DB Delete Error (student): " + e.getMessage());
+        }
+    }
 
-                    Student student = new Student(id, name, email, phone, branch, sem, cgpa, backlogs);
-                    studentRegistry.put(id.toUpperCase(), student);
-                }
+    public void loadFromDB() {
+        String sql = "SELECT student_id, name, email, phone, branch, semester, cgpa, backlogs FROM students";
+        try (PreparedStatement ps = DBConnection.getConnection().prepareStatement(sql);
+             ResultSet rs = ps.executeQuery()) {
+            while (rs.next()) {
+                String id      = rs.getString("student_id");
+                String name    = rs.getString("name");
+                String email   = rs.getString("email");
+                String phone   = rs.getString("phone");
+                String branch  = rs.getString("branch");
+                int    sem     = rs.getInt("semester");
+                double cgpa    = rs.getDouble("cgpa");
+                int    backlogs = rs.getInt("backlogs");
+                Student student = new Student(id, name, email, phone, branch, sem, cgpa, backlogs);
+                studentRegistry.put(id.toUpperCase(), student);
             }
-        } catch (Exception e) {
-            System.out.println("Notice: Could not parse previous student file: " + e.getMessage());
+        } catch (SQLException e) {
+            System.out.println("Notice: Could not load students from database: " + e.getMessage());
         }
     }
 }

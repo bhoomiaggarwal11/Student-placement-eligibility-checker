@@ -16,7 +16,6 @@ public class NotificationService {
         return new SimpleDateFormat("yyyy-MM-dd HH:mm:ss").format(new Date());
     }
 
-    // Prepares and logs candidate interview call letter
     public static void sendInterviewCallLetter(Student student, String companyName, String roundName,
                                               String room, String timeSlot, String date) {
         String subject = "Interview Call Letter: " + companyName + " (" + roundName + ")";
@@ -47,7 +46,6 @@ public class NotificationService {
         dispatchViaPython(student.getEmail(), subject, letter.toString());
     }
 
-    // Sends eligibility qualification status notification
     public static void sendEligibilityAlert(Student student, Company company, boolean isEligible, String reason) {
         String subject = "Drive Eligibility Update: " + company.getCompanyName();
         StringBuilder note = new StringBuilder();
@@ -76,7 +74,6 @@ public class NotificationService {
         dispatchViaPython(student.getEmail(), subject, note.toString());
     }
 
-    // Sends call letters to all candidates with active booked slots
     public static int broadcastSchedules(ArrayList<InterviewScheduler.InterviewSlot> slots, StudentManager studentManager) {
         int dispatched = 0;
         for (InterviewScheduler.InterviewSlot slot : slots) {
@@ -99,7 +96,6 @@ public class NotificationService {
         }
     }
 
-    // Calls send_real_email.py using ProcessBuilder to transmit email via SMTP
     private static void dispatchViaPython(String toEmail, String subject, String bodyText) {
         try {
             File tempBody = File.createTempFile("email_payload_", ".txt");

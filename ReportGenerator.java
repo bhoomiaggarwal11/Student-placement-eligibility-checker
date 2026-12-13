@@ -107,10 +107,6 @@ public class ReportGenerator {
         }
     }
 
-    /**
-     * Synchronizes live data from Java database files into the HTML dashboard.
-     * Replaces static JavaScript arrays with active student and company records.
-     */
     public static boolean syncLiveDashboard(ArrayList<Student> studentList, ArrayList<Company> companyList) {
         File htmlFile = new File(DASHBOARD_FILE);
         if (!htmlFile.exists()) {
@@ -129,7 +125,6 @@ public class ReportGenerator {
 
             String html = content.toString();
 
-            // Construct replacement students JSON array
             StringBuilder stuJson = new StringBuilder();
             stuJson.append("const students = [\n");
             for (int i = 0; i < studentList.size(); i++) {
@@ -143,7 +138,6 @@ public class ReportGenerator {
             }
             stuJson.append("        ];");
 
-            // Construct replacement companies JSON array
             StringBuilder compJson = new StringBuilder();
             compJson.append("const companies = [\n");
             for (int i = 0; i < companyList.size(); i++) {
@@ -163,7 +157,6 @@ public class ReportGenerator {
             }
             compJson.append("        ];");
 
-            // Replace arrays using regex matching
             html = html.replaceAll("(?s)const students = \\[.*?\\];", java.util.regex.Matcher.quoteReplacement(stuJson.toString()));
             html = html.replaceAll("(?s)const companies = \\[.*?\\];", java.util.regex.Matcher.quoteReplacement(compJson.toString()));
 

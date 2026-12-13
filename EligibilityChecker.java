@@ -132,7 +132,6 @@ public class EligibilityChecker {
         if (shortlisted.isEmpty()) {
             System.out.println("No matching candidate pool found for this recruiter.");
         } else {
-            // Sort by CGPA descending for convenient review
             shortlisted.sort((a, b) -> Double.compare(b.getCgpa(), a.getCgpa()));
 
             for (Student s : shortlisted) {
