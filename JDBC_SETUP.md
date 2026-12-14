@@ -42,6 +42,8 @@ javac -cp .;mysql-connector-j-8.3.0.jar *.java
 java -cp .;mysql-connector-j-8.3.0.jar Main
 ```
 
+Then open **http://localhost:8080** in your browser.
+
 On first run, `DBInitializer` will automatically create the four tables:
 - `students`
 - `companies`

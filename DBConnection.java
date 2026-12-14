@@ -6,7 +6,7 @@ public class DBConnection {
 
     private static final String URL      = "jdbc:mysql://localhost:3306/placement_db?useSSL=false&serverTimezone=UTC&allowPublicKeyRetrieval=true";
     private static final String USER     = "root";
-    private static final String PASSWORD = "root";
+    private static final String PASSWORD = "Bhoomi@2007";
 
     private static Connection connection = null;
 
