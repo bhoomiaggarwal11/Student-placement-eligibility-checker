@@ -1,0 +1,6 @@
+companyId,companyName,minCGPA,maxBacklogs,eligibleBranches
+C01,Google,8.5,0,"CSE,AIML"
+C02,Microsoft,8.0,0,"CSE,AIML"
+C03,Infosys,6.0,2,"CSE,AIML,ECE"
+C04,TCS,7.0,1,"CSE,AIML,ECE"
+C05,Amazon,8.0,0,"CSE,ECE"

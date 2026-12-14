@@ -10,16 +10,26 @@ public class DBInitializer {
 
             stmt.executeUpdate(
                 "CREATE TABLE IF NOT EXISTS students (" +
-                "    student_id  VARCHAR(20)    NOT NULL PRIMARY KEY," +
-                "    name        VARCHAR(100)   NOT NULL," +
-                "    email       VARCHAR(100)   NOT NULL," +
-                "    phone       VARCHAR(20)    NOT NULL," +
-                "    branch      VARCHAR(20)    NOT NULL," +
-                "    semester    INT            NOT NULL," +
-                "    cgpa        DOUBLE         NOT NULL," +
-                "    backlogs    INT            NOT NULL" +
+                "    student_id       VARCHAR(20)    NOT NULL PRIMARY KEY," +
+                "    name             VARCHAR(100)   NOT NULL," +
+                "    email            VARCHAR(100)   NOT NULL," +
+                "    phone            VARCHAR(20)    NOT NULL," +
+                "    branch           VARCHAR(20)    NOT NULL," +
+                "    semester         INT            NOT NULL," +
+                "    cgpa             DOUBLE         NOT NULL," +
+                "    backlogs         INT            NOT NULL," +
+                "    aptitude_score   INT            NOT NULL DEFAULT 0," +
+                "    technical_score  INT            NOT NULL DEFAULT 0" +
                 ")"
             );
+
+            try {
+                stmt.executeUpdate("ALTER TABLE students ADD COLUMN aptitude_score  INT NOT NULL DEFAULT 0");
+            } catch (SQLException ignored) {}
+            try {
+                stmt.executeUpdate("ALTER TABLE students ADD COLUMN technical_score INT NOT NULL DEFAULT 0");
+            } catch (SQLException ignored) {}
+
 
             stmt.executeUpdate(
                 "CREATE TABLE IF NOT EXISTS companies (" +

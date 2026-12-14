@@ -5,10 +5,12 @@ public class JsonUtil {
     public static String studentToJson(Student s) {
         return String.format(
             "{\"id\":\"%s\",\"name\":\"%s\",\"email\":\"%s\",\"phone\":\"%s\"," +
-            "\"branch\":\"%s\",\"semester\":%d,\"cgpa\":%.2f,\"backlogs\":%d}",
+            "\"branch\":\"%s\",\"semester\":%d,\"cgpa\":%.2f,\"backlogs\":%d," +
+            "\"aptitudeScore\":%d,\"technicalScore\":%d}",
             escape(s.getStudentId()), escape(s.getName()), escape(s.getEmail()),
             escape(s.getPhone()), escape(s.getBranch()),
-            s.getSemester(), s.getCgpa(), s.getBacklogs()
+            s.getSemester(), s.getCgpa(), s.getBacklogs(),
+            s.getAptitudeScore(), s.getTechnicalScore()
         );
     }
 

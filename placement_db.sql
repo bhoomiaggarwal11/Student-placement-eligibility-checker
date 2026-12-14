@@ -2,14 +2,16 @@ CREATE DATABASE IF NOT EXISTS placement_db;
 USE placement_db;
 
 CREATE TABLE IF NOT EXISTS students (
-    student_id  VARCHAR(20)  NOT NULL,
-    name        VARCHAR(100) NOT NULL,
-    email       VARCHAR(100) NOT NULL,
-    phone       VARCHAR(20)  NOT NULL,
-    branch      VARCHAR(20)  NOT NULL,
-    semester    INT          NOT NULL,
-    cgpa        DOUBLE       NOT NULL,
-    backlogs    INT          NOT NULL,
+    student_id       VARCHAR(20)  NOT NULL,
+    name             VARCHAR(100) NOT NULL,
+    email            VARCHAR(100) NOT NULL,
+    phone            VARCHAR(20)  NOT NULL,
+    branch           VARCHAR(20)  NOT NULL,
+    semester         INT          NOT NULL,
+    cgpa             DOUBLE       NOT NULL,
+    backlogs         INT          NOT NULL,
+    aptitude_score   INT          NOT NULL DEFAULT 0,
+    technical_score  INT          NOT NULL DEFAULT 0,
     PRIMARY KEY (student_id)
 );
 

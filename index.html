@@ -1,1125 +1,557 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-<meta charset="UTF-8"/>
-<meta name="viewport" content="width=device-width,initial-scale=1.0"/>
-<title>PlacementHub</title>
-<link rel="preconnect" href="https://fonts.googleapis.com"/>
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin/>
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet"/>
-<style>
-*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
-:root{
-  --bg:#f4f6fb;
-  --white:#ffffff;
-  --surface:#f9fafc;
-  --border:#e4e8f0;
-  --border2:#d1d9e6;
-  --t1:#1a1f36;
-  --t2:#5a6478;
-  --t3:#9aa3b5;
-  --indigo:#5b6af0;
-  --indigo-d:#4451d4;
-  --indigo-l:#eef0fe;
-  --indigo-m:#c7cbfc;
-  --green:#16a34a;
-  --green-l:#dcfce7;
-  --green-m:#86efac;
-  --red:#dc2626;
-  --red-l:#fee2e2;
-  --amber:#d97706;
-  --amber-l:#fef3c7;
-  --cyan:#0891b2;
-  --cyan-l:#cffafe;
-  --violet:#7c3aed;
-  --violet-l:#ede9fe;
-  --pink:#db2777;
-  --pink-l:#fce7f3;
-  --shadow-sm:0 1px 3px rgba(0,0,0,.08),0 1px 2px rgba(0,0,0,.04);
-  --shadow:0 4px 16px rgba(0,0,0,.08),0 1px 4px rgba(0,0,0,.04);
-  --shadow-lg:0 12px 40px rgba(0,0,0,.12),0 4px 16px rgba(0,0,0,.06);
-  --radius:12px;
-  --radius-sm:8px;
-  --radius-xs:6px;
-  --nav-h:62px;
-  --transition:.18s ease;
-}
-html,body{height:100%;font-family:'Inter',sans-serif;background:var(--bg);color:var(--t1);font-size:14px;line-height:1.6;-webkit-font-smoothing:antialiased}
-::-webkit-scrollbar{width:5px;height:5px}
-::-webkit-scrollbar-track{background:transparent}
-::-webkit-scrollbar-thumb{background:var(--border2);border-radius:3px}
-
-/* ══ TOP NAVBAR ════════════════════════════════════ */
-.navbar{
-  position:fixed;top:0;left:0;right:0;z-index:100;
-  height:var(--nav-h);
-  background:rgba(255,255,255,.92);
-  backdrop-filter:blur(16px);
-  -webkit-backdrop-filter:blur(16px);
-  border-bottom:1px solid var(--border);
-  display:flex;align-items:center;
-  padding:0 28px;
-  gap:0;
-  box-shadow:var(--shadow-sm);
-}
-.nav-brand{
-  display:flex;align-items:center;gap:10px;
-  margin-right:32px;text-decoration:none;
-  flex-shrink:0;
-}
-.nav-logo{
-  width:34px;height:34px;border-radius:9px;
-  background:linear-gradient(135deg,var(--indigo),var(--violet));
-  display:flex;align-items:center;justify-content:center;
-  color:#fff;font-weight:800;font-size:15px;
-  box-shadow:0 2px 8px rgba(91,106,240,.4);
-}
-.nav-brand-text{font-size:15px;font-weight:800;color:var(--t1);letter-spacing:-.3px}
-.nav-tabs{display:flex;align-items:center;gap:2px;flex:1}
-.nav-tab{
-  display:flex;align-items:center;gap:7px;
-  padding:8px 14px;border-radius:var(--radius-sm);
-  font-size:13.5px;font-weight:500;color:var(--t2);
-  cursor:pointer;transition:all var(--transition);
-  border:none;background:none;font-family:inherit;
-  text-decoration:none;white-space:nowrap;
-}
-.nav-tab:hover{background:var(--indigo-l);color:var(--indigo)}
-.nav-tab.active{background:var(--indigo-l);color:var(--indigo);font-weight:600}
-.nav-tab svg{width:16px;height:16px;flex-shrink:0}
-.nav-badge{
-  font-size:11px;font-weight:700;padding:1px 7px;border-radius:20px;
-  background:var(--indigo);color:#fff;margin-left:2px;
-}
-.nav-tab.active .nav-badge{background:var(--indigo-d)}
-.nav-right{display:flex;align-items:center;gap:10px;margin-left:auto;flex-shrink:0}
-.search-box{
-  display:flex;align-items:center;gap:8px;
-  background:var(--surface);border:1.5px solid var(--border);
-  border-radius:var(--radius-sm);padding:7px 13px;
-  transition:border-color var(--transition),box-shadow var(--transition);
-  width:230px;
-}
-.search-box:focus-within{border-color:var(--indigo);box-shadow:0 0 0 3px rgba(91,106,240,.12)}
-.search-box input{background:none;border:none;outline:none;color:var(--t1);font-size:13px;width:100%;font-family:inherit}
-.search-box input::placeholder{color:var(--t3)}
-.search-box svg{color:var(--t3);width:14px;height:14px;flex-shrink:0}
-.nav-action{
-  display:flex;align-items:center;gap:6px;padding:8px 16px;
-  border-radius:var(--radius-sm);font-size:13px;font-weight:600;
-  cursor:pointer;transition:all var(--transition);border:none;font-family:inherit;
-  background:var(--indigo);color:#fff;
-  box-shadow:0 2px 8px rgba(91,106,240,.35);
-}
-.nav-action:hover{background:var(--indigo-d);transform:translateY(-1px);box-shadow:0 4px 14px rgba(91,106,240,.45)}
-.nav-action svg{width:14px;height:14px}
-.live-badge{
-  display:flex;align-items:center;gap:5px;padding:6px 12px;
-  border-radius:20px;font-size:11.5px;font-weight:700;
-  background:var(--green-l);color:var(--green);
-  border:1px solid var(--green-m);
-}
-.live-dot{width:7px;height:7px;border-radius:50%;background:var(--green);animation:blink 2s infinite}
-@keyframes blink{0%,100%{opacity:1}50%{opacity:.4}}
-.user-btn{
-  display:flex;align-items:center;gap:8px;padding:5px 10px 5px 5px;
-  border-radius:30px;border:1.5px solid var(--border);background:var(--white);
-  cursor:pointer;transition:border-color var(--transition);
-}
-.user-btn:hover{border-color:var(--indigo)}
-.user-av{
-  width:30px;height:30px;border-radius:50%;
-  background:linear-gradient(135deg,#0ea5e9,var(--violet));
-  display:flex;align-items:center;justify-content:center;
-  color:#fff;font-weight:700;font-size:12px;flex-shrink:0;
-}
-.user-name{font-size:12.5px;font-weight:600;color:var(--t1)}
-
-/* ══ PAGE WRAPPER ════════════════════════════════════ */
-.page-wrap{margin-top:var(--nav-h);min-height:calc(100vh - var(--nav-h));padding:28px 28px 48px}
-.page{display:none;animation:fadeUp .22s ease}
-.page.active{display:block}
-@keyframes fadeUp{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}
-
-/* ══ PAGE HEADER ════════════════════════════════════ */
-.page-header{margin-bottom:24px}
-.page-title{font-size:22px;font-weight:800;letter-spacing:-.4px;color:var(--t1)}
-.page-desc{font-size:13px;color:var(--t2);margin-top:4px}
-.page-header-row{display:flex;align-items:flex-end;justify-content:space-between}
-
-/* ══ STAT CARDS ════════════════════════════════════ */
-.stat-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:18px;margin-bottom:28px}
-.scard{
-  background:var(--white);border:1.5px solid var(--border);
-  border-radius:var(--radius);padding:22px 22px 18px;
-  box-shadow:var(--shadow-sm);
-  transition:transform var(--transition),box-shadow var(--transition),border-color var(--transition);
-  position:relative;overflow:hidden;
-}
-.scard:hover{transform:translateY(-2px);box-shadow:var(--shadow);border-color:var(--border2)}
-.scard-top{display:flex;align-items:center;justify-content:space-between;margin-bottom:16px}
-.scard-icon{
-  width:42px;height:42px;border-radius:11px;
-  display:flex;align-items:center;justify-content:center;
-}
-.scard-icon svg{width:20px;height:20px}
-.si-indigo{background:var(--indigo-l)} .si-indigo svg{color:var(--indigo)}
-.si-green{background:var(--green-l)}   .si-green svg{color:var(--green)}
-.si-cyan{background:var(--cyan-l)}     .si-cyan svg{color:var(--cyan)}
-.si-violet{background:var(--violet-l)} .si-violet svg{color:var(--violet)}
-.si-amber{background:var(--amber-l)}   .si-amber svg{color:var(--amber)}
-.scard-trend{
-  font-size:12px;font-weight:600;padding:3px 10px;border-radius:20px;
-}
-.trend-up{background:var(--green-l);color:var(--green)}
-.trend-n{background:var(--surface);color:var(--t2);border:1px solid var(--border)}
-.scard-num{font-size:36px;font-weight:900;letter-spacing:-.8px;line-height:1;color:var(--t1);margin-bottom:4px}
-.scard-label{font-size:13px;font-weight:600;color:var(--t2)}
-.scard-sub{font-size:11.5px;color:var(--t3);margin-top:2px}
-.scard-bar{height:3px;border-radius:2px;margin-top:16px;background:var(--border)}
-.scard-bar-fill{height:100%;border-radius:2px;transition:width .6s ease}
-
-/* ══ GRID LAYOUTS ════════════════════════════════════ */
-.two-col{display:grid;grid-template-columns:1.5fr 1fr;gap:20px;margin-bottom:20px}
-.three-col{display:grid;grid-template-columns:repeat(3,1fr);gap:20px;margin-bottom:20px}
-
-/* ══ CARD / PANEL ════════════════════════════════════ */
-.card{
-  background:var(--white);border:1.5px solid var(--border);
-  border-radius:var(--radius);box-shadow:var(--shadow-sm);
-  overflow:hidden;margin-bottom:20px;
-}
-.card-head{
-  padding:18px 22px;border-bottom:1.5px solid var(--border);
-  display:flex;align-items:center;justify-content:space-between;
-  background:var(--surface);
-}
-.card-head-left{display:flex;align-items:center;gap:11px}
-.ch-icon{
-  width:34px;height:34px;border-radius:9px;
-  display:flex;align-items:center;justify-content:center;flex-shrink:0;
-}
-.ch-icon svg{width:16px;height:16px}
-.chi-indigo{background:var(--indigo-l)} .chi-indigo svg{color:var(--indigo)}
-.chi-green{background:var(--green-l)}   .chi-green svg{color:var(--green)}
-.chi-cyan{background:var(--cyan-l)}     .chi-cyan svg{color:var(--cyan)}
-.chi-violet{background:var(--violet-l)} .chi-violet svg{color:var(--violet)}
-.chi-amber{background:var(--amber-l)}   .chi-amber svg{color:var(--amber)}
-.chi-pink{background:var(--pink-l)}     .chi-pink svg{color:var(--pink)}
-.card-title{font-size:14px;font-weight:700;color:var(--t1)}
-.card-sub{font-size:12px;color:var(--t2);margin-top:2px}
-.count-pill{
-  font-size:11.5px;font-weight:700;padding:3px 11px;
-  border-radius:20px;background:var(--surface);
-  color:var(--t2);border:1.5px solid var(--border);
-}
-
-/* ══ TABLE ════════════════════════════════════════════ */
-.tbl-wrap{overflow-x:auto}
-table{width:100%;border-collapse:collapse}
-thead tr{background:var(--surface)}
-th{
-  padding:11px 20px;font-size:11.5px;font-weight:700;
-  color:var(--t2);text-transform:uppercase;letter-spacing:.5px;
-  border-bottom:1.5px solid var(--border);text-align:left;white-space:nowrap;
-}
-td{
-  padding:14px 20px;border-bottom:1px solid var(--border);
-  font-size:13.5px;vertical-align:middle;
-}
-tr:last-child td{border-bottom:none}
-tbody tr{transition:background var(--transition)}
-tbody tr:hover td{background:#f8f9ff}
-.empty-td{text-align:center;padding:52px 20px}
-.empty-td svg{width:40px;height:40px;color:var(--t3);margin:0 auto 10px;display:block}
-.empty-td p{color:var(--t3);font-size:13px}
-
-/* ══ CHIPS ════════════════════════════════════════════ */
-.chip{
-  display:inline-flex;align-items:center;gap:4px;
-  padding:3px 10px;border-radius:20px;font-size:12px;font-weight:600;
-  white-space:nowrap;
-}
-.chip-indigo{background:var(--indigo-l);color:var(--indigo)}
-.chip-green{background:var(--green-l);color:var(--green)}
-.chip-red{background:var(--red-l);color:var(--red)}
-.chip-amber{background:var(--amber-l);color:var(--amber)}
-.chip-cyan{background:var(--cyan-l);color:var(--cyan)}
-.chip-violet{background:var(--violet-l);color:var(--violet)}
-.chip-pink{background:var(--pink-l);color:var(--pink)}
-.chip-gray{background:var(--surface);color:var(--t2);border:1px solid var(--border)}
-
-/* ══ BUTTONS ════════════════════════════════════════ */
-.btn{
-  display:inline-flex;align-items:center;gap:7px;
-  padding:9px 18px;border-radius:var(--radius-sm);
-  font-size:13px;font-weight:600;cursor:pointer;
-  transition:all var(--transition);border:1.5px solid transparent;
-  font-family:inherit;white-space:nowrap;
-}
-.btn-indigo{background:var(--indigo);color:#fff;border-color:var(--indigo);box-shadow:0 2px 8px rgba(91,106,240,.3)}
-.btn-indigo:hover{background:var(--indigo-d);border-color:var(--indigo-d);transform:translateY(-1px);box-shadow:0 4px 14px rgba(91,106,240,.4)}
-.btn-outline{background:var(--white);color:var(--t1);border-color:var(--border)}
-.btn-outline:hover{border-color:var(--indigo);color:var(--indigo);background:var(--indigo-l)}
-.btn-danger{background:var(--red-l);color:var(--red);border-color:transparent}
-.btn-danger:hover{background:#fecaca;border-color:var(--red)}
-.btn-ghost{background:transparent;color:var(--t2);border-color:transparent}
-.btn-ghost:hover{background:var(--surface);color:var(--t1)}
-.btn-sm{padding:6px 13px;font-size:12.5px}
-.btn-xs{padding:5px 10px;font-size:12px;border-radius:var(--radius-xs)}
-.btn-icon{padding:7px;border-radius:var(--radius-xs)}
-.btn-sm.btn-icon{padding:6px}
-.btn svg{width:14px;height:14px}
-.btn-xs svg{width:12px;height:12px}
-
-/* ══ FORMS ════════════════════════════════════════════ */
-.fg{display:flex;flex-direction:column;gap:6px;margin-bottom:14px}
-.fg:last-child{margin-bottom:0}
-.fl{font-size:12.5px;font-weight:600;color:var(--t2)}
-.fl .req{color:var(--indigo)}
-.fi{
-  background:var(--white);border:1.5px solid var(--border);
-  border-radius:var(--radius-sm);padding:10px 13px;
-  color:var(--t1);font-size:13px;font-family:inherit;outline:none;width:100%;
-  transition:border-color var(--transition),box-shadow var(--transition);
-}
-.fi:focus{border-color:var(--indigo);box-shadow:0 0 0 3px rgba(91,106,240,.12)}
-.fi::placeholder{color:var(--t3)}
-select.fi option{color:var(--t1)}
-.fi-hint{font-size:11.5px;color:var(--t3)}
-.form-row{display:grid;grid-template-columns:1fr 1fr;gap:16px}
-.span2{grid-column:span 2}
-
-/* ══ MODAL ════════════════════════════════════════════ */
-.overlay{
-  display:none;position:fixed;inset:0;
-  background:rgba(15,20,40,.45);
-  backdrop-filter:blur(6px);z-index:300;
-  align-items:center;justify-content:center;padding:20px;
-}
-.overlay.show{display:flex;animation:fadeUp .18s ease}
-.modal{
-  background:var(--white);border-radius:16px;
-  width:100%;max-width:580px;max-height:92vh;
-  overflow:hidden;display:flex;flex-direction:column;
-  box-shadow:var(--shadow-lg);
-  border:1.5px solid var(--border);
-  animation:slideUp .24s cubic-bezier(.34,1.56,.64,1);
-}
-@keyframes slideUp{from{opacity:0;transform:translateY(16px) scale(.97)}to{opacity:1;transform:translateY(0) scale(1)}}
-.modal-head{
-  padding:22px 24px 18px;border-bottom:1.5px solid var(--border);
-  display:flex;align-items:flex-start;justify-content:space-between;flex-shrink:0;
-  background:linear-gradient(135deg,rgba(91,106,240,.04),rgba(124,58,237,.02));
-}
-.mh-title{font-size:17px;font-weight:800;letter-spacing:-.3px;color:var(--t1)}
-.mh-sub{font-size:12.5px;color:var(--t2);margin-top:3px}
-.modal-x{
-  width:30px;height:30px;border-radius:8px;border:1.5px solid var(--border);
-  background:var(--surface);color:var(--t2);cursor:pointer;font-size:17px;
-  display:flex;align-items:center;justify-content:center;
-  transition:all var(--transition);flex-shrink:0;
-}
-.modal-x:hover{background:var(--border);color:var(--t1)}
-.modal-body{padding:22px 24px;overflow-y:auto;flex:1}
-.modal-foot{
-  padding:16px 24px;border-top:1.5px solid var(--border);
-  display:flex;justify-content:flex-end;gap:10px;flex-shrink:0;
-  background:var(--surface);
-}
-
-/* ══ ELIGIBILITY ════════════════════════════════════ */
-.elig-layout{display:grid;grid-template-columns:1fr 1fr;gap:20px;margin-bottom:22px}
-.crit-row{
-  display:flex;justify-content:space-between;align-items:center;
-  padding:11px 15px;border-radius:var(--radius-sm);
-  border:1.5px solid var(--border);background:var(--surface);
-  margin-bottom:9px;transition:border-color var(--transition);
-}
-.crit-row:hover{border-color:var(--border2)}
-.crit-row:last-child{margin-bottom:0}
-.crit-label{font-size:13px;color:var(--t1)}
-.crit-label span{color:var(--t2);font-size:12px}
-.verdict-card{
-  display:flex;align-items:center;gap:13px;
-  padding:16px 18px;border-radius:var(--radius);
-  font-weight:700;font-size:14px;margin-top:16px;
-  border:1.5px solid;
-}
-.vc-pass{background:var(--green-l);color:var(--green);border-color:var(--green-m)}
-.vc-fail{background:var(--red-l);color:var(--red);border-color:#fca5a5}
-.verdict-icon{
-  width:36px;height:36px;border-radius:50%;flex-shrink:0;
-  display:flex;align-items:center;justify-content:center;font-size:17px;
-}
-.vc-pass .verdict-icon{background:rgba(22,163,74,.15)}
-.vc-fail .verdict-icon{background:rgba(220,38,38,.1)}
-
-/* ══ KPI ROW (scheduler) ════════════════════════════ */
-.kpi-row{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;margin-bottom:22px}
-.kpi{
-  background:var(--white);border:1.5px solid var(--border);
-  border-radius:var(--radius);padding:20px;
-  display:flex;align-items:center;gap:14px;
-  box-shadow:var(--shadow-sm);
-  transition:transform var(--transition),box-shadow var(--transition);
-}
-.kpi:hover{transform:translateY(-1px);box-shadow:var(--shadow)}
-.kpi-icon{
-  width:44px;height:44px;border-radius:12px;flex-shrink:0;
-  display:flex;align-items:center;justify-content:center;
-}
-.kpi-icon svg{width:20px;height:20px}
-.ki-indigo{background:var(--indigo-l)} .ki-indigo svg{color:var(--indigo)}
-.ki-green{background:var(--green-l)}   .ki-green svg{color:var(--green)}
-.ki-amber{background:var(--amber-l)}   .ki-amber svg{color:var(--amber)}
-.kpi-num{font-size:28px;font-weight:900;letter-spacing:-.5px;line-height:1;color:var(--t1)}
-.kpi-label{font-size:12px;color:var(--t2);margin-top:2px;font-weight:500}
-
-/* ══ BRANCH BAR ════════════════════════════════════ */
-.b-bar-row{display:flex;align-items:center;gap:10px;padding:10px 20px;border-bottom:1px solid var(--border)}
-.b-bar-row:last-child{border-bottom:none}
-.b-bar-label{font-size:12.5px;font-weight:600;color:var(--t1);min-width:50px}
-.b-bar-track{flex:1;height:7px;background:var(--border);border-radius:4px;overflow:hidden}
-.b-bar-fill{height:100%;border-radius:4px;transition:width .6s ease}
-.b-bar-num{font-size:12px;color:var(--t2);min-width:20px;text-align:right;font-weight:600}
-
-/* ══ TOAST ════════════════════════════════════════════ */
-#toasts{position:fixed;bottom:24px;right:24px;z-index:999;display:flex;flex-direction:column;gap:9px;pointer-events:none}
-.t-item{
-  display:flex;align-items:center;gap:11px;padding:13px 18px;
-  border-radius:var(--radius);min-width:270px;max-width:380px;
-  font-size:13px;font-weight:600;pointer-events:all;
-  box-shadow:var(--shadow-lg);border:1.5px solid;
-  animation:tIn .25s cubic-bezier(.34,1.56,.64,1);
-  transition:opacity .25s,transform .25s;background:var(--white);
-}
-@keyframes tIn{from{opacity:0;transform:translateX(20px)}to{opacity:1;transform:translateX(0)}}
-.t-item.out{opacity:0;transform:translateX(20px)}
-.t-ok{color:var(--green);border-color:var(--green-m)}
-.t-err{color:var(--red);border-color:#fca5a5}
-.t-info{color:var(--indigo);border-color:var(--indigo-m)}
-.t-ic{width:26px;height:26px;border-radius:50%;flex-shrink:0;display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:800}
-.t-ok .t-ic{background:var(--green-l)} .t-err .t-ic{background:var(--red-l)} .t-info .t-ic{background:var(--indigo-l)}
-.t-msg{flex:1;color:var(--t1)}
-
-/* ══ MISC ════════════════════════════════════════════ */
-.id-tag{font-family:monospace;font-size:11.5px;background:var(--surface);color:var(--t2);padding:2px 7px;border-radius:5px;border:1px solid var(--border)}
-.name-cell strong{font-weight:600}
-.name-cell .sub{font-size:11.5px;color:var(--t3);margin-top:1px}
-.action-row{display:flex;gap:6px;justify-content:flex-end}
-.divider{height:1px;background:var(--border);margin:16px 0}
-
-@media(max-width:1050px){.stat-grid{grid-template-columns:repeat(2,1fr)}.two-col{grid-template-columns:1fr}.elig-layout{grid-template-columns:1fr}}
-@media(max-width:700px){.stat-grid{grid-template-columns:1fr}.nav-tabs{display:none}.search-box{width:160px}}
-</style>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>PlacementHub - Student Placement Dashboard</title>
+  <link rel="stylesheet" href="styles.css" />
 </head>
 <body>
 
-<!-- ════════════════════════════════════════
-     TOP NAVBAR
-════════════════════════════════════════ -->
-<nav class="navbar">
-  <a class="nav-brand" onclick="go('dashboard')">
-    <div class="nav-logo">P</div>
-    <span class="nav-brand-text">PlacementHub</span>
-  </a>
+  <div class="app-layout">
 
-  <div class="nav-tabs">
-    <button class="nav-tab active" onclick="go('dashboard')">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>
-      Dashboard
-    </button>
-    <button class="nav-tab" onclick="go('students')">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"/></svg>
-      Students
-      <span class="nav-badge" id="nb-stu">0</span>
-    </button>
-    <button class="nav-tab" onclick="go('companies')">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="7" width="20" height="14" rx="2"/><path d="M16 7V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v2"/></svg>
-      Companies
-      <span class="nav-badge" id="nb-cmp">0</span>
-    </button>
-    <button class="nav-tab" onclick="go('eligibility')">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>
-      Eligibility
-    </button>
-    <button class="nav-tab" onclick="go('scheduler')">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
-      Scheduler
-      <span class="nav-badge" id="nb-slots">0</span>
-    </button>
-  </div>
-
-  <div class="nav-right">
-    <div class="search-box">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
-      <input id="q" type="text" placeholder="Search…" oninput="gSearch(this.value)"/>
-    </div>
-    <div class="live-badge"><div class="live-dot"></div>Live</div>
-    <button class="nav-action" onclick="fetchAll()">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/></svg>
-      Refresh
-    </button>
-    <div class="user-btn">
-      <div class="user-av">A</div>
-      <span class="user-name">Admin</span>
-    </div>
-  </div>
-</nav>
-
-<!-- ════════════════════════════════════════
-     PAGES
-════════════════════════════════════════ -->
-<div class="page-wrap">
-
-  <!-- ── DASHBOARD ─────────────────────── -->
-  <div class="page active" id="page-dashboard">
-    <div class="page-header-row" style="margin-bottom:24px">
-      <div>
-        <div class="page-title">Dashboard</div>
-        <div class="page-desc">Training & Placement overview</div>
-      </div>
-      <button class="btn btn-indigo" onclick="openModal('m-add-student')">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
-        Add Student
-      </button>
-    </div>
-
-    <div class="stat-grid">
-      <div class="scard">
-        <div class="scard-top">
-          <div class="scard-icon si-indigo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"/></svg></div>
-          <span class="scard-trend trend-n">Total</span>
-        </div>
-        <div class="scard-num" id="st-stu">—</div>
-        <div class="scard-label">Registered Students</div>
-        <div class="scard-sub" id="st-stu-sub">Loading…</div>
-        <div class="scard-bar"><div class="scard-bar-fill" id="bar-stu" style="background:var(--indigo);width:0%"></div></div>
-      </div>
-      <div class="scard">
-        <div class="scard-top">
-          <div class="scard-icon si-cyan"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="2" y="7" width="20" height="14" rx="2"/><path d="M16 7V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v2"/></svg></div>
-          <span class="scard-trend trend-n">Active</span>
-        </div>
-        <div class="scard-num" id="st-cmp">—</div>
-        <div class="scard-label">Recruiting Companies</div>
-        <div class="scard-sub">Registered drives</div>
-        <div class="scard-bar"><div class="scard-bar-fill" id="bar-cmp" style="background:var(--cyan);width:0%"></div></div>
-      </div>
-      <div class="scard">
-        <div class="scard-top">
-          <div class="scard-icon si-green"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg></div>
-          <span class="scard-trend trend-up">↑ Eligible</span>
-        </div>
-        <div class="scard-num" id="st-elig">—</div>
-        <div class="scard-label">Eligible Candidates</div>
-        <div class="scard-sub">Across all companies</div>
-        <div class="scard-bar"><div class="scard-bar-fill" id="bar-elig" style="background:var(--green);width:0%"></div></div>
-      </div>
-      <div class="scard">
-        <div class="scard-top">
-          <div class="scard-icon si-violet"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg></div>
-          <span class="scard-trend trend-n">Scheduled</span>
-        </div>
-        <div class="scard-num" id="st-slots">—</div>
-        <div class="scard-label">Interview Slots</div>
-        <div class="scard-sub">Clash-free booked</div>
-        <div class="scard-bar"><div class="scard-bar-fill" id="bar-slots" style="background:var(--violet);width:0%"></div></div>
-      </div>
-    </div>
-
-    <div class="two-col">
-      <div class="card">
-        <div class="card-head">
-          <div class="card-head-left">
-            <div class="ch-icon chi-indigo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="23 6 13.5 15.5 8.5 10.5 1 18"/><polyline points="17 6 23 6 23 12"/></svg></div>
-            <div><div class="card-title">Academic Leaderboard</div><div class="card-sub">Top students by CGPA</div></div>
-          </div>
-          <button class="btn btn-ghost btn-sm" onclick="go('students')">View all →</button>
-        </div>
-        <div class="tbl-wrap">
-          <table>
-            <thead><tr><th>#</th><th>Student</th><th>Branch</th><th>CGPA</th><th>Backlogs</th></tr></thead>
-            <tbody id="d-top-tb"></tbody>
-          </table>
+    <!-- Left Sidebar Navigation -->
+    <aside class="sidebar">
+      <div class="sidebar-brand" onclick="showPage('dashboard')">
+        <div class="brand-logo">P</div>
+        <div>
+          <div class="brand-name">PlacementHub</div>
+          <div class="brand-tag">Placement Cell</div>
         </div>
       </div>
 
-      <div class="card">
-        <div class="card-head">
-          <div class="card-head-left">
-            <div class="ch-icon chi-pink"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg></div>
-            <div><div class="card-title">Branch Distribution</div><div class="card-sub">Students per discipline</div></div>
-          </div>
-        </div>
-        <div id="b-dist" style="padding:8px 0"></div>
-      </div>
-    </div>
-
-    <div class="card">
-      <div class="card-head">
-        <div class="card-head-left">
-          <div class="ch-icon chi-cyan"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="7" width="20" height="14" rx="2"/><path d="M16 7V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v2"/></svg></div>
-          <div><div class="card-title">Active Drives</div><div class="card-sub">Company eligibility criteria</div></div>
-        </div>
-        <button class="btn btn-indigo btn-sm" onclick="openModal('m-add-company')">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
-          Add Company
+      <nav class="sidebar-nav">
+        <button class="nav-btn active" data-page="dashboard" onclick="showPage('dashboard')">
+          <span>Dashboard</span>
         </button>
-      </div>
-      <div class="tbl-wrap">
-        <table>
-          <thead><tr><th>Company</th><th>Min CGPA</th><th>Max Backlogs</th><th>Branches</th><th>Slots</th></tr></thead>
-          <tbody id="d-cmp-tb"></tbody>
-        </table>
-      </div>
-    </div>
-  </div>
 
-  <!-- ── STUDENTS ─────────────────────── -->
-  <div class="page" id="page-students">
-    <div class="page-header-row" style="margin-bottom:24px">
-      <div>
-        <div class="page-title">Students</div>
-        <div class="page-desc" id="stu-desc">Manage registered candidates</div>
-      </div>
-      <button class="btn btn-indigo" onclick="openModal('m-add-student')">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
-        Add Student
-      </button>
-    </div>
-    <div class="card">
-      <div class="tbl-wrap">
-        <table>
-          <thead><tr><th>Student</th><th>Branch</th><th>Sem</th><th>CGPA</th><th>Backlogs</th><th>Contact</th><th></th></tr></thead>
-          <tbody id="stu-tb"></tbody>
-        </table>
-      </div>
-    </div>
-  </div>
+        <button class="nav-btn" data-page="students" onclick="showPage('students')">
+          <span>Students</span>
+          <span class="nav-count" id="nav-stu-count">0</span>
+        </button>
 
-  <!-- ── COMPANIES ────────────────────── -->
-  <div class="page" id="page-companies">
-    <div class="page-header-row" style="margin-bottom:24px">
-      <div>
-        <div class="page-title">Companies</div>
-        <div class="page-desc" id="cmp-desc">Manage recruitment drives</div>
-      </div>
-      <button class="btn btn-indigo" onclick="openModal('m-add-company')">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
-        Add Company
-      </button>
-    </div>
-    <div class="card">
-      <div class="tbl-wrap">
-        <table>
-          <thead><tr><th>Company</th><th>Min CGPA</th><th>Max Backlogs</th><th>Eligible Branches</th><th></th></tr></thead>
-          <tbody id="cmp-tb"></tbody>
-        </table>
-      </div>
-    </div>
-  </div>
+        <button class="nav-btn" data-page="companies" onclick="showPage('companies')">
+          <span>Companies</span>
+          <span class="nav-count" id="nav-cmp-count">0</span>
+        </button>
 
-  <!-- ── ELIGIBILITY ───────────────────── -->
-  <div class="page" id="page-eligibility">
-    <div class="page-header" style="margin-bottom:24px">
-      <div class="page-title">Eligibility Checker</div>
-      <div class="page-desc">Evaluate a student's qualification for any company drive</div>
-    </div>
-    <div class="elig-layout">
-      <div class="card" style="padding:22px">
-        <div style="font-size:15px;font-weight:700;margin-bottom:18px;color:var(--t1)">Select Candidate & Company</div>
-        <div class="fg"><label class="fl">Student</label><select id="e-stu" class="fi" onchange="evalElig()"></select></div>
-        <div class="fg"><label class="fl">Company</label><select id="e-cmp" class="fi" onchange="evalElig()"></select></div>
-      </div>
-      <div class="card" style="padding:22px">
-        <div style="font-size:15px;font-weight:700;margin-bottom:18px;color:var(--t1)">Evaluation Result</div>
-        <div id="elig-out"><p style="color:var(--t3);font-size:13px">Select both to run check.</p></div>
-      </div>
-    </div>
-    <div class="card">
-      <div class="card-head">
-        <div class="card-head-left">
-          <div class="ch-icon chi-green"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/></svg></div>
-          <div><div class="card-title">Shortlisted Candidates</div><div class="card-sub" id="elig-cmp-name">Select a company above</div></div>
-        </div>
-        <span class="count-pill" id="elig-cnt">—</span>
-      </div>
-      <div class="tbl-wrap">
-        <table>
-          <thead><tr><th>#</th><th>Student</th><th>Branch</th><th>CGPA</th><th>Backlogs</th></tr></thead>
-          <tbody id="elig-tb"></tbody>
-        </table>
-      </div>
-    </div>
-  </div>
+        <button class="nav-btn" data-page="eligibility" onclick="showPage('eligibility')">
+          <span>Eligibility</span>
+        </button>
 
-  <!-- ── SCHEDULER ─────────────────────── -->
-  <div class="page" id="page-scheduler">
-    <div class="page-header-row" style="margin-bottom:24px">
-      <div>
-        <div class="page-title">Interview Scheduler</div>
-        <div class="page-desc">Auto-scheduled clash-free slot allocations</div>
-      </div>
-      <button class="btn btn-danger" onclick="clearSlots()">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14H6L5 6"/></svg>
-        Clear All Slots
-      </button>
-    </div>
-    <div class="kpi-row">
-      <div class="kpi">
-        <div class="kpi-icon ki-indigo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg></div>
-        <div><div class="kpi-num">4</div><div class="kpi-label">Interview Rooms</div></div>
-      </div>
-      <div class="kpi">
-        <div class="kpi-icon ki-green"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg></div>
-        <div><div class="kpi-num">0</div><div class="kpi-label">Scheduling Clashes</div></div>
-      </div>
-      <div class="kpi">
-        <div class="kpi-icon ki-amber"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg></div>
-        <div><div class="kpi-num" id="kpi-slots">0</div><div class="kpi-label">Booked Slots</div></div>
-      </div>
-    </div>
-    <div class="card">
-      <div class="card-head">
-        <div class="card-head-left">
-          <div class="ch-icon chi-amber"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg></div>
-          <div><div class="card-title">Interview Timetable</div><div class="card-sub">All scheduled candidate slots</div></div>
-        </div>
-        <span class="count-pill" id="slot-pill">0 slots</span>
-      </div>
-      <div class="tbl-wrap">
-        <table>
-          <thead><tr><th>Slot ID</th><th>Candidate</th><th>Company</th><th>Round</th><th>Venue</th><th>Time</th><th>Date</th></tr></thead>
-          <tbody id="slot-tb"></tbody>
-        </table>
-      </div>
-    </div>
-  </div>
+        <button class="nav-btn" data-page="scheduler" onclick="showPage('scheduler')">
+          <span>Scheduler</span>
+          <span class="nav-count" id="nav-slot-count">0</span>
+        </button>
+      </nav>
 
-</div><!-- /page-wrap -->
-
-<!-- ════════════════════════════════════════
-     MODALS
-════════════════════════════════════════ -->
-<div class="overlay" id="m-add-student">
-  <div class="modal">
-    <div class="modal-head">
-      <div><div class="mh-title">Add New Student</div><div class="mh-sub">Register a new candidate profile</div></div>
-      <button class="modal-x" onclick="closeModal('m-add-student')">&times;</button>
-    </div>
-    <div class="modal-body">
-      <div class="form-row">
-        <div class="fg"><label class="fl">Student ID <span class="req">*</span></label><input id="as-id" class="fi" placeholder="e.g. STU109"/></div>
-        <div class="fg"><label class="fl">Full Name <span class="req">*</span></label><input id="as-name" class="fi" placeholder="Full name"/></div>
-        <div class="fg"><label class="fl">Email <span class="req">*</span></label><input id="as-email" class="fi" type="email" placeholder="student@university.edu"/></div>
-        <div class="fg"><label class="fl">Phone</label><input id="as-phone" class="fi" placeholder="10-digit number"/></div>
-        <div class="fg"><label class="fl">Branch</label>
-          <select id="as-branch" class="fi">
-            <option value="CSE">CSE — Computer Science</option>
-            <option value="IT">IT — Information Technology</option>
-            <option value="ECE">ECE — Electronics & Comm.</option>
-            <option value="MECH">MECH — Mechanical</option>
-            <option value="CIVIL">CIVIL — Civil Engineering</option>
-          </select>
-        </div>
-        <div class="fg"><label class="fl">Semester (1–8)</label><input id="as-sem" class="fi" type="number" min="1" max="8" placeholder="7"/></div>
-        <div class="fg"><label class="fl">CGPA (0–10)</label><input id="as-cgpa" class="fi" type="number" step="0.01" min="0" max="10" placeholder="8.50"/></div>
-        <div class="fg"><label class="fl">Active Backlogs</label><input id="as-bl" class="fi" type="number" min="0" value="0"/></div>
-      </div>
-    </div>
-    <div class="modal-foot">
-      <button class="btn btn-ghost" onclick="closeModal('m-add-student')">Cancel</button>
-      <button class="btn btn-indigo" onclick="doAddStu()">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v14a2 2 0 0 1-2 2z"/><polyline points="17 21 17 13 7 13 7 21"/><polyline points="7 3 7 8 15 8"/></svg>
-        Save Student
-      </button>
-    </div>
-  </div>
-</div>
-
-<div class="overlay" id="m-edit-student">
-  <div class="modal">
-    <div class="modal-head">
-      <div><div class="mh-title">Edit Student</div><div class="mh-sub" id="edit-sub">Update record</div></div>
-      <button class="modal-x" onclick="closeModal('m-edit-student')">&times;</button>
-    </div>
-    <div class="modal-body">
-      <input type="hidden" id="es-id"/>
-      <div class="form-row">
-        <div class="fg"><label class="fl">Full Name <span class="req">*</span></label><input id="es-name" class="fi"/></div>
-        <div class="fg"><label class="fl">Email <span class="req">*</span></label><input id="es-email" class="fi" type="email"/></div>
-        <div class="fg"><label class="fl">Phone</label><input id="es-phone" class="fi"/></div>
-        <div class="fg"><label class="fl">Branch</label>
-          <select id="es-branch" class="fi"><option value="CSE">CSE</option><option value="IT">IT</option><option value="ECE">ECE</option><option value="MECH">MECH</option><option value="CIVIL">CIVIL</option></select>
-        </div>
-        <div class="fg"><label class="fl">Semester</label><input id="es-sem" class="fi" type="number" min="1" max="8"/></div>
-        <div class="fg"><label class="fl">CGPA</label><input id="es-cgpa" class="fi" type="number" step="0.01" min="0" max="10"/></div>
-        <div class="fg span2"><label class="fl">Backlogs</label><input id="es-bl" class="fi" type="number" min="0"/></div>
-      </div>
-    </div>
-    <div class="modal-foot">
-      <button class="btn btn-ghost" onclick="closeModal('m-edit-student')">Cancel</button>
-      <button class="btn btn-indigo" onclick="doEditStu()">Update Record</button>
-    </div>
-  </div>
-</div>
-
-<div class="overlay" id="m-add-company">
-  <div class="modal">
-    <div class="modal-head">
-      <div><div class="mh-title">Add New Company</div><div class="mh-sub">Set eligibility criteria for the drive</div></div>
-      <button class="modal-x" onclick="closeModal('m-add-company')">&times;</button>
-    </div>
-    <div class="modal-body">
-      <div class="form-row">
-        <div class="fg"><label class="fl">Company ID <span class="req">*</span></label><input id="ac-id" class="fi" placeholder="e.g. CMP108"/></div>
-        <div class="fg"><label class="fl">Company Name <span class="req">*</span></label><input id="ac-name" class="fi" placeholder="Company name"/></div>
-        <div class="fg"><label class="fl">Minimum CGPA</label><input id="ac-cgpa" class="fi" type="number" step="0.01" min="0" max="10" placeholder="7.50"/></div>
-        <div class="fg"><label class="fl">Max Backlogs Allowed</label><input id="ac-bl" class="fi" type="number" min="0" value="0"/></div>
-        <div class="fg span2">
-          <label class="fl">Eligible Branches</label>
-          <input id="ac-br" class="fi" placeholder="CSE,IT,ECE — leave blank to allow all branches"/>
-          <span class="fi-hint">Comma-separated. Leave empty for all branches.</span>
+      <div class="sidebar-footer">
+        <div class="admin-avatar">A</div>
+        <div>
+          <div class="admin-name">Admin</div>
+          <div class="admin-role">Placement Coordinator</div>
         </div>
       </div>
-    </div>
-    <div class="modal-foot">
-      <button class="btn btn-ghost" onclick="closeModal('m-add-company')">Cancel</button>
-      <button class="btn btn-indigo" onclick="doAddCmp()">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v14a2 2 0 0 1-2 2z"/><polyline points="17 21 17 13 7 13 7 21"/><polyline points="7 3 7 8 15 8"/></svg>
-        Save Company
-      </button>
+    </aside>
+
+    <!-- Main Content Area -->
+    <div class="main-area">
+
+      <!-- Top Bar -->
+      <header class="topbar">
+        <div class="topbar-title" id="topbar-title">Dashboard</div>
+
+        <div class="topbar-actions">
+          <input
+            type="text"
+            id="search-input"
+            class="search-input"
+            placeholder="Search student or company..."
+            oninput="searchRecords()"
+          />
+          <span class="live-pill">Live</span>
+          <button class="btn btn-primary" onclick="loadAllData()">Refresh</button>
+        </div>
+      </header>
+
+      <!-- Pages Container -->
+      <main class="content">
+
+        <!-- 1. DASHBOARD PAGE -->
+        <section id="page-dashboard" class="page active">
+          <div class="page-head">
+            <div>
+              <h1>Dashboard Overview</h1>
+              <p>Training &amp; Placement summary at a glance</p>
+            </div>
+            <button class="btn btn-primary" onclick="openModal('m-add-student')">+ Add Student</button>
+          </div>
+
+          <!-- 4 Stat Cards -->
+          <div class="stats-grid">
+            <div class="stat-card">
+              <div class="stat-label">Registered Students</div>
+              <div class="stat-value" id="stat-students">0</div>
+              <div class="stat-sub" id="stat-students-sub">Loading...</div>
+              <div class="progress-track">
+                <div class="progress-fill" id="bar-students"></div>
+              </div>
+            </div>
+
+            <div class="stat-card">
+              <div class="stat-label">Recruiting Companies</div>
+              <div class="stat-value" id="stat-companies">0</div>
+              <div class="stat-sub">Active drives</div>
+              <div class="progress-track">
+                <div class="progress-fill" id="bar-companies"></div>
+              </div>
+            </div>
+
+            <div class="stat-card">
+              <div class="stat-label">Eligible Candidates</div>
+              <div class="stat-value" id="stat-eligible">0</div>
+              <div class="stat-sub">Across all drives</div>
+              <div class="progress-track">
+                <div class="progress-fill fill-green" id="bar-eligible"></div>
+              </div>
+            </div>
+
+            <div class="stat-card">
+              <div class="stat-label">Interview Slots</div>
+              <div class="stat-value" id="stat-slots">0</div>
+              <div class="stat-sub">Clash-free scheduled</div>
+              <div class="progress-track">
+                <div class="progress-fill fill-navy" id="bar-slots"></div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Leaderboard + Branch Distribution -->
+          <div class="two-col">
+            <div class="card">
+              <div class="card-header">
+                <div>
+                  <h2>Academic Leaderboard</h2>
+                  <p>Top students by CGPA</p>
+                </div>
+                <button class="btn btn-light btn-sm" onclick="showPage('students')">View All</button>
+              </div>
+              <div class="table-wrap">
+                <table>
+                  <thead>
+                    <tr>
+                      <th>#</th>
+                      <th>Student</th>
+                      <th>Branch</th>
+                      <th>CGPA</th>
+                      <th>Apt.</th>
+                      <th>Tech.</th>
+                      <th>Backlogs</th>
+                    </tr>
+                  </thead>
+                  <tbody id="dash-top-tbody"></tbody>
+                </table>
+              </div>
+            </div>
+
+            <div class="card">
+              <div class="card-header">
+                <div>
+                  <h2>Branch Distribution</h2>
+                  <p>Students per department</p>
+                </div>
+              </div>
+              <div id="branch-dist-box" class="branch-box"></div>
+            </div>
+          </div>
+
+          <!-- Active Drives Table -->
+          <div class="card">
+            <div class="card-header">
+              <div>
+                <h2>Active Drives</h2>
+                <p>Company eligibility criteria</p>
+              </div>
+              <button class="btn btn-primary btn-sm" onclick="openModal('m-add-company')">+ Add Company</button>
+            </div>
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Company</th>
+                    <th>Min CGPA</th>
+                    <th>Max Backlogs</th>
+                    <th>Allowed Branches</th>
+                    <th>Slots</th>
+                  </tr>
+                </thead>
+                <tbody id="dash-cmp-tbody"></tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        <!-- 2. STUDENTS PAGE -->
+        <section id="page-students" class="page">
+          <div class="page-head">
+            <div>
+              <h1>Students</h1>
+              <p id="students-desc">Manage registered candidates</p>
+            </div>
+            <div class="head-buttons">
+              <label class="btn btn-outline">
+                Import CSV
+                <input type="file" accept=".csv" hidden onchange="importStudentCsv(this)" />
+              </label>
+              <button class="btn btn-primary" onclick="openModal('m-add-student')">+ Add Student</button>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Student</th>
+                    <th>Branch</th>
+                    <th>Sem</th>
+                    <th>CGPA</th>
+                    <th>Backlogs</th>
+                    <th>Aptitude</th>
+                    <th>Technical</th>
+                    <th>Contact</th>
+                    <th>Actions</th>
+                  </tr>
+                </thead>
+                <tbody id="students-tbody"></tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        <!-- 3. COMPANIES PAGE -->
+        <section id="page-companies" class="page">
+          <div class="page-head">
+            <div>
+              <h1>Companies</h1>
+              <p id="companies-desc">Manage recruitment drives</p>
+            </div>
+            <div class="head-buttons">
+              <label class="btn btn-outline">
+                Import CSV
+                <input type="file" accept=".csv" hidden onchange="importCompanyCsv(this)" />
+              </label>
+              <button class="btn btn-primary" onclick="openModal('m-add-company')">+ Add Company</button>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Company</th>
+                    <th>Min CGPA</th>
+                    <th>Max Backlogs</th>
+                    <th>Eligible Branches</th>
+                    <th>Actions</th>
+                  </tr>
+                </thead>
+                <tbody id="companies-tbody"></tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        <!-- 4. ELIGIBILITY PAGE -->
+        <section id="page-eligibility" class="page">
+          <div class="page-head">
+            <div>
+              <h1>Eligibility Checker</h1>
+              <p>Check whether a student qualifies for a company drive</p>
+            </div>
+          </div>
+
+          <div class="two-col">
+            <div class="card card-pad">
+              <h2 class="section-subtitle">Select Student &amp; Company</h2>
+              <div class="form-group">
+                <label for="elig-stu-select">Student</label>
+                <select id="elig-stu-select" class="input" onchange="evaluateEligibility()"></select>
+              </div>
+              <div class="form-group">
+                <label for="elig-cmp-select">Company</label>
+                <select id="elig-cmp-select" class="input" onchange="evaluateEligibility()"></select>
+              </div>
+            </div>
+
+            <div class="card card-pad">
+              <h2 class="section-subtitle">Evaluation Result</h2>
+              <div id="elig-result-box">
+                <p class="muted-text">Select both student and company to run the check.</p>
+              </div>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-header">
+              <div>
+                <h2>Shortlisted Candidates</h2>
+                <p id="elig-cmp-title">Select a company above</p>
+              </div>
+              <span class="badge badge-blue" id="elig-count-badge">0 candidates</span>
+            </div>
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th>#</th>
+                    <th>Student</th>
+                    <th>Branch</th>
+                    <th>CGPA</th>
+                    <th>Backlogs</th>
+                  </tr>
+                </thead>
+                <tbody id="elig-tbody"></tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        <!-- 5. SCHEDULER PAGE -->
+        <section id="page-scheduler" class="page">
+          <div class="page-head">
+            <div>
+              <h1>Interview Scheduler</h1>
+              <p>Auto-scheduled clash-free interview slots</p>
+            </div>
+            <button class="btn btn-danger" onclick="clearAllSlots()">Clear All Slots</button>
+          </div>
+
+          <div class="kpi-grid">
+            <div class="stat-card">
+              <div class="stat-label">Interview Rooms</div>
+              <div class="stat-value">4</div>
+              <div class="stat-sub">Available venues</div>
+            </div>
+            <div class="stat-card">
+              <div class="stat-label">Scheduling Clashes</div>
+              <div class="stat-value">0</div>
+              <div class="stat-sub">Verified conflict-free</div>
+            </div>
+            <div class="stat-card">
+              <div class="stat-label">Booked Slots</div>
+              <div class="stat-value" id="kpi-slots">0</div>
+              <div class="stat-sub">Confirmed interviews</div>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-header">
+              <div>
+                <h2>Interview Timetable</h2>
+                <p>All scheduled candidate slots</p>
+              </div>
+              <span class="badge badge-blue" id="slot-count-badge">0 slots</span>
+            </div>
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Slot ID</th>
+                    <th>Candidate</th>
+                    <th>Company</th>
+                    <th>Round</th>
+                    <th>Venue</th>
+                    <th>Time</th>
+                    <th>Date</th>
+                  </tr>
+                </thead>
+                <tbody id="slots-tbody"></tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+      </main>
     </div>
   </div>
-</div>
 
-<div id="toasts"></div>
-
-<script>
-const API='http://localhost:8080/api';
-let DB={students:[],companies:[],slots:[]};
-const PAGES=['dashboard','students','companies','eligibility','scheduler'];
-
-function go(tab){
-  PAGES.forEach(p=>{
-    document.getElementById('page-'+p).classList.toggle('active',p===tab);
-  });
-  document.querySelectorAll('.nav-tab').forEach((el,i)=>
-    el.classList.toggle('active',i===PAGES.indexOf(tab))
-  );
-}
-
-async function fetchAll(){
-  try{
-    const[sR,cR,stR,slR]=await Promise.all([
-      fetch(API+'/students'),fetch(API+'/companies'),
-      fetch(API+'/stats'),fetch(API+'/slots')
-    ]);
-    DB.students=await sR.json();
-    DB.companies=await cR.json();
-    const stats=await stR.json();
-    DB.slots=await slR.json();
-    renderAll(stats);
-  }catch(e){
-    toast('Cannot reach server — is Java running on :8080?','err');
-  }
-}
-
-function renderAll(stats){
-  const s=DB.students.length,c=DB.companies.length,sl=DB.slots.length;
-  const elig=stats.eligibleStudents??0;
-  s$(  'st-stu',  stats.totalStudents??0);
-  s$('st-cmp',  stats.totalCompanies??0);
-  s$('st-elig', elig);
-  s$('st-slots',stats.totalSlots??0);
-  s$('st-stu-sub',s+' candidate'+(s!==1?'s':'')+' enrolled');
-  s$('nb-stu',s); s$('nb-cmp',c); s$('nb-slots',sl);
-  s$('stu-desc',s+' student'+(s!==1?'s':'')+' registered');
-  s$('cmp-desc',c+' compan'+(c!==1?'ies':'y')+' registered');
-  /* animated bars */
-  setTimeout(()=>{
-    pct('bar-stu', Math.min(s*5,100));
-    pct('bar-cmp', Math.min(c*10,100));
-    pct('bar-elig',s>0?Math.round(elig/s*100):0);
-    pct('bar-slots',Math.min(sl*5,100));
-  },100);
-  renderDashTop();renderBranchDist();renderDashCmp();
-  renderStudents(DB.students);renderCompanies(DB.companies);renderSlots();
-  populateEligDrops();
-}
-
-/* ── Dashboard ─────────────────────── */
-function renderDashTop(){
-  const top=[...DB.students].sort((a,b)=>b.cgpa-a.cgpa).slice(0,6);
-  const tb=document.getElementById('d-top-tb');
-  if(!top.length){tb.innerHTML=emptyRow(5,'No students yet');return}
-  tb.innerHTML=top.map((s,i)=>`
-    <tr>
-      <td>${rankBadge(i)}</td>
-      <td class="name-cell"><strong>${s.name}</strong><div class="sub"><span class="id-tag">${s.id}</span></div></td>
-      <td>${chip(s.branch,'chip-cyan')}</td>
-      <td><strong style="color:${cgpaCol(s.cgpa)};font-size:14px">${pf(s.cgpa)}</strong></td>
-      <td>${s.backlogs==0?chip('Clean','chip-green'):chip(s.backlogs,'chip-red')}</td>
-    </tr>`).join('');
-}
-
-function renderBranchDist(){
-  const counts={};
-  DB.students.forEach(s=>counts[s.branch]=(counts[s.branch]||0)+1);
-  const max=Math.max(...Object.values(counts),1);
-  const cols={CSE:'var(--indigo)',IT:'var(--cyan)',ECE:'var(--green)',MECH:'var(--amber)',CIVIL:'var(--pink)'};
-  const bd=document.getElementById('b-dist');
-  if(!Object.keys(counts).length){bd.innerHTML='<p style="color:var(--t3);font-size:13px;text-align:center;padding:24px">No data yet</p>';return}
-  bd.innerHTML=Object.entries(counts).sort((a,b)=>b[1]-a[1]).map(([br,n])=>`
-    <div class="b-bar-row">
-      <span class="b-bar-label">${br}</span>
-      <div class="b-bar-track"><div class="b-bar-fill" style="width:${(n/max)*100}%;background:${cols[br]||'var(--indigo)'}"></div></div>
-      <span class="b-bar-num">${n}</span>
-    </div>`).join('');
-}
-
-function renderDashCmp(){
-  const tb=document.getElementById('d-cmp-tb');
-  if(!DB.companies.length){tb.innerHTML=emptyRow(5,'No companies yet');return}
-  tb.innerHTML=DB.companies.map(c=>{
-    const n=DB.slots.filter(s=>s.companyName===c.name).length;
-    return`<tr>
-      <td class="name-cell"><strong>${c.name}</strong><div class="sub"><span class="id-tag">${c.id}</span></div></td>
-      <td>${chip('≥ '+pf(c.minCgpa),'chip-indigo')}</td>
-      <td>${chip('Max '+c.maxBacklogs,'chip-gray')}</td>
-      <td>${c.branches.length?c.branches.map(b=>chip(b,'chip-cyan')).join(' '):'<span style="color:var(--t3);font-size:12px">All branches</span>'}</td>
-      <td>${n>0?chip(n+' slot'+(n>1?'s':''),'chip-green'):'<span style="color:var(--t3);font-size:12px">None</span>'}</td>
-    </tr>`;
-  }).join('');
-}
-
-/* ── Students ──────────────────────── */
-function renderStudents(list){
-  const tb=document.getElementById('stu-tb');
-  if(!list.length){tb.innerHTML=emptyRow(7,'No students found — add one to get started');return}
-  tb.innerHTML=list.map(s=>`
-    <tr>
-      <td class="name-cell"><strong>${s.name}</strong><div class="sub"><span class="id-tag">${s.id}</span></div></td>
-      <td>${chip(s.branch,'chip-cyan')}</td>
-      <td style="color:var(--t2)">${s.semester}</td>
-      <td>
-        <div style="display:flex;align-items:center;gap:9px">
-          <strong style="color:${cgpaCol(s.cgpa)};font-size:14px">${pf(s.cgpa)}</strong>
-          <div style="flex:1;max-width:52px;height:5px;background:var(--border);border-radius:3px;overflow:hidden">
-            <div style="height:100%;width:${s.cgpa*10}%;background:${cgpaCol(s.cgpa)};border-radius:3px"></div>
+  <!-- MODAL: ADD STUDENT -->
+  <div class="modal-overlay" id="m-add-student">
+    <div class="modal-box">
+      <div class="modal-header">
+        <div>
+          <h3>Add New Student</h3>
+          <p>Register a new candidate profile</p>
+        </div>
+        <button class="close-btn" onclick="closeModal('m-add-student')">&times;</button>
+      </div>
+      <div class="modal-body">
+        <div class="form-grid">
+          <div class="form-group">
+            <label>Student ID *</label>
+            <input id="as-id" class="input" placeholder="e.g. STU109" />
+          </div>
+          <div class="form-group">
+            <label>Full Name *</label>
+            <input id="as-name" class="input" placeholder="Full name" />
+          </div>
+          <div class="form-group">
+            <label>Email *</label>
+            <input id="as-email" class="input" type="email" placeholder="student@university.edu" />
+          </div>
+          <div class="form-group">
+            <label>Phone</label>
+            <input id="as-phone" class="input" placeholder="10-digit number" />
+          </div>
+          <div class="form-group">
+            <label>Branch</label>
+            <select id="as-branch" class="input">
+              <option value="CSE">CSE - Computer Science</option>
+              <option value="IT">IT - Information Technology</option>
+              <option value="ECE">ECE - Electronics &amp; Comm.</option>
+              <option value="MECH">MECH - Mechanical</option>
+              <option value="CIVIL">CIVIL - Civil Engineering</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label>Semester (1-8)</label>
+            <input id="as-sem" class="input" type="number" min="1" max="8" placeholder="7" />
+          </div>
+          <div class="form-group">
+            <label>CGPA (0-10)</label>
+            <input id="as-cgpa" class="input" type="number" step="0.01" min="0" max="10" placeholder="8.50" />
+          </div>
+          <div class="form-group">
+            <label>Active Backlogs</label>
+            <input id="as-bl" class="input" type="number" min="0" value="0" />
+          </div>
+          <div class="form-group">
+            <label>Aptitude Score (0-100)</label>
+            <input id="as-apt" class="input" type="number" min="0" max="100" value="0" />
+          </div>
+          <div class="form-group">
+            <label>Technical Score (0-100)</label>
+            <input id="as-tech" class="input" type="number" min="0" max="100" value="0" />
           </div>
         </div>
-      </td>
-      <td>${s.backlogs==0?chip('0 Clean','chip-green'):chip(s.backlogs+' active','chip-red')}</td>
-      <td style="font-size:12.5px"><div style="color:var(--t1)">${s.email}</div><div style="color:var(--t3)">${s.phone||''}</div></td>
-      <td>
-        <div class="action-row">
-          <button class="btn btn-outline btn-xs btn-icon" title="Edit" onclick='openEdit(${JSON.stringify(s)})'>
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>
-          </button>
-          <button class="btn btn-danger btn-xs btn-icon" title="Delete" onclick="delStu('${s.id}')">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14H6L5 6"/><path d="M10 11v6M14 11v6"/><path d="M9 6V4h6v2"/></svg>
-          </button>
-        </div>
-      </td>
-    </tr>`).join('');
-}
-
-/* ── Companies ─────────────────────── */
-function renderCompanies(list){
-  const tb=document.getElementById('cmp-tb');
-  if(!list.length){tb.innerHTML=emptyRow(5,'No companies found — add one to get started');return}
-  tb.innerHTML=list.map(c=>`
-    <tr>
-      <td class="name-cell"><strong>${c.name}</strong><div class="sub"><span class="id-tag">${c.id}</span></div></td>
-      <td>${chip('≥ '+pf(c.minCgpa),'chip-indigo')}</td>
-      <td>${chip('Max '+c.maxBacklogs,'chip-gray')}</td>
-      <td>${c.branches.length?c.branches.map(b=>chip(b,'chip-cyan')).join(' '):'<span class="chip chip-gray">All Branches</span>'}</td>
-      <td>
-        <button class="btn btn-danger btn-xs btn-icon" onclick="delCmp('${c.id}')">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14H6L5 6"/><path d="M10 11v6M14 11v6"/><path d="M9 6V4h6v2"/></svg>
-        </button>
-      </td>
-    </tr>`).join('');
-}
-
-/* ── Eligibility ───────────────────── */
-function populateEligDrops(){
-  const ss=document.getElementById('e-stu'),cs=document.getElementById('e-cmp');
-  const sv=ss.value,cv=cs.value;
-  ss.innerHTML=DB.students.map(s=>`<option value="${s.id}">${s.name} — ${s.branch} · ${pf(s.cgpa)}</option>`).join('');
-  cs.innerHTML=DB.companies.map(c=>`<option value="${c.id}">${c.name} (Min ${pf(c.minCgpa)} CGPA)</option>`).join('');
-  if(sv)ss.value=sv;if(cv)cs.value=cv;
-  if(DB.students.length&&DB.companies.length)evalElig();
-}
-
-function evalElig(){
-  const s=DB.students.find(x=>x.id===document.getElementById('e-stu').value);
-  const c=DB.companies.find(x=>x.id===document.getElementById('e-cmp').value);
-  if(!s||!c)return;
-  const cgOk=parseFloat(s.cgpa)>=parseFloat(c.minCgpa);
-  const blOk=parseInt(s.backlogs)<=parseInt(c.maxBacklogs);
-  const brOk=c.branches.length===0||c.branches.includes(s.branch);
-  const ok=cgOk&&blOk&&brOk;
-  document.getElementById('elig-out').innerHTML=`
-    <div style="display:flex;flex-direction:column;gap:9px;margin-bottom:14px">
-      ${cr('CGPA',pf(s.cgpa)+' vs cutoff '+pf(c.minCgpa),cgOk)}
-      ${cr('Backlogs',s.backlogs+' active, max '+c.maxBacklogs,blOk)}
-      ${cr('Branch',s.branch+' — allowed: '+(c.branches.length?c.branches.join(', '):'All'),brOk)}
-    </div>
-    <div class="verdict-card ${ok?'vc-pass':'vc-fail'}">
-      <div class="verdict-icon">${ok?'✓':'✗'}</div>
-      <div>
-        <div>${ok?'Eligible for this Drive':'Does Not Meet Criteria'}</div>
-        <div style="font-size:12px;opacity:.75;margin-top:2px">${ok?s.name+' qualifies for '+c.name:getReason(cgOk,blOk,brOk)}</div>
       </div>
-    </div>`;
-  s$('elig-cmp-name','Shortlisted for '+c.name);
-  fetch(API+'/eligible?companyId='+c.id).then(r=>r.json()).then(list=>{
-    s$('elig-cnt',list.length+' candidate'+(list.length!==1?'s':''));
-    const tb=document.getElementById('elig-tb');
-    if(!list.length){tb.innerHTML=emptyRow(5,'No eligible candidates found');return}
-    const sorted=[...list].sort((a,b)=>b.cgpa-a.cgpa);
-    tb.innerHTML=sorted.map((x,i)=>`
-      <tr>
-        <td>${rankBadge(i)}</td>
-        <td class="name-cell"><strong>${x.name}</strong><div class="sub"><span class="id-tag">${x.id}</span></div></td>
-        <td>${chip(x.branch,'chip-cyan')}</td>
-        <td><strong style="color:${cgpaCol(x.cgpa)}">${pf(x.cgpa)}</strong></td>
-        <td>${x.backlogs==0?chip('Clean','chip-green'):chip(x.backlogs,'chip-red')}</td>
-      </tr>`).join('');
-  });
-}
-function cr(label,val,pass){
-  return`<div class="crit-row">
-    <div class="crit-label"><strong>${label}:</strong> <span>${val}</span></div>
-    ${chip(pass?'PASS':'FAIL',pass?'chip-green':'chip-red')}
-  </div>`;
-}
-function getReason(c,b,br){
-  if(!c)return'CGPA below minimum threshold';
-  if(!b)return'Too many active backlogs';
-  return'Branch not in eligible list';
-}
+      <div class="modal-footer">
+        <button class="btn btn-light" onclick="closeModal('m-add-student')">Cancel</button>
+        <button class="btn btn-primary" onclick="addStudent()">Save Student</button>
+      </div>
+    </div>
+  </div>
 
-/* ── Slots ─────────────────────────── */
-function renderSlots(){
-  const n=DB.slots.length;
-  s$('kpi-slots',n);s$('slot-pill',n+' slot'+(n!==1?'s':''));s$('nb-slots',n);
-  const tb=document.getElementById('slot-tb');
-  if(!n){tb.innerHTML=emptyRow(7,'No interview slots scheduled yet');return}
-  tb.innerHTML=DB.slots.map(sl=>`
-    <tr>
-      <td><span class="id-tag">${sl.slotId}</span></td>
-      <td class="name-cell"><strong>${sl.studentName}</strong><div class="sub"><span class="id-tag">${sl.studentId}</span></div></td>
-      <td>${sl.companyName}</td>
-      <td>${chip(sl.roundName,'chip-violet')}</td>
-      <td>${chip(sl.room,'chip-cyan')}</td>
-      <td style="color:var(--t2);font-size:12.5px">${sl.timeSlot}</td>
-      <td style="color:var(--t2)">${sl.date}</td>
-    </tr>`).join('');
-}
-async function clearSlots(){
-  if(!confirm('Clear ALL interview slots?'))return;
-  const r=await fetch(API+'/slots/clear',{method:'DELETE'});
-  const d=await r.json();
-  toast(d.message,r.ok?'info':'err');
-  if(r.ok)fetchAll();
-}
+  <!-- MODAL: EDIT STUDENT -->
+  <div class="modal-overlay" id="m-edit-student">
+    <div class="modal-box">
+      <div class="modal-header">
+        <div>
+          <h3>Edit Student</h3>
+          <p id="edit-student-sub">Update student record</p>
+        </div>
+        <button class="close-btn" onclick="closeModal('m-edit-student')">&times;</button>
+      </div>
+      <div class="modal-body">
+        <input type="hidden" id="es-id" />
+        <div class="form-grid">
+          <div class="form-group">
+            <label>Full Name *</label>
+            <input id="es-name" class="input" />
+          </div>
+          <div class="form-group">
+            <label>Email *</label>
+            <input id="es-email" class="input" type="email" />
+          </div>
+          <div class="form-group">
+            <label>Phone</label>
+            <input id="es-phone" class="input" />
+          </div>
+          <div class="form-group">
+            <label>Branch</label>
+            <select id="es-branch" class="input">
+              <option value="CSE">CSE</option>
+              <option value="IT">IT</option>
+              <option value="ECE">ECE</option>
+              <option value="MECH">MECH</option>
+              <option value="CIVIL">CIVIL</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label>Semester</label>
+            <input id="es-sem" class="input" type="number" min="1" max="8" />
+          </div>
+          <div class="form-group">
+            <label>CGPA</label>
+            <input id="es-cgpa" class="input" type="number" step="0.01" min="0" max="10" />
+          </div>
+          <div class="form-group">
+            <label>Backlogs</label>
+            <input id="es-bl" class="input" type="number" min="0" />
+          </div>
+          <div class="form-group">
+            <label>Aptitude Score (0-100)</label>
+            <input id="es-apt" class="input" type="number" min="0" max="100" />
+          </div>
+          <div class="form-group">
+            <label>Technical Score (0-100)</label>
+            <input id="es-tech" class="input" type="number" min="0" max="100" />
+          </div>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-light" onclick="closeModal('m-edit-student')">Cancel</button>
+        <button class="btn btn-primary" onclick="updateStudent()">Update Record</button>
+      </div>
+    </div>
+  </div>
 
-/* ── CRUD ──────────────────────────── */
-async function doAddStu(){
-  const p={id:v('as-id'),name:v('as-name'),email:v('as-email'),phone:v('as-phone'),branch:v('as-branch'),semester:v('as-sem'),cgpa:v('as-cgpa'),backlogs:v('as-bl')};
-  if(!p.id||!p.name||!p.email){toast('ID, Name and Email are required','err');return}
-  const r=await post(API+'/students',p);const d=await r.json();
-  toast(d.message,r.ok?'ok':'err');
-  if(r.ok){closeModal('m-add-student');clr(['as-id','as-name','as-email','as-phone','as-sem','as-cgpa','as-bl']);fetchAll()}
-}
-function openEdit(s){
-  v2('es-id',s.id);v2('es-name',s.name);v2('es-email',s.email);v2('es-phone',s.phone);
-  v2('es-branch',s.branch);v2('es-sem',s.semester);v2('es-cgpa',s.cgpa);v2('es-bl',s.backlogs);
-  s$('edit-sub','Editing: '+s.name+' ('+s.id+')');
-  openModal('m-edit-student');
-}
-async function doEditStu(){
-  const id=v('es-id');
-  const p={name:v('es-name'),email:v('es-email'),phone:v('es-phone'),branch:v('es-branch'),semester:v('es-sem'),cgpa:v('es-cgpa'),backlogs:v('es-bl')};
-  const r=await fetch(API+'/students/'+id,{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify(p)});
-  const d=await r.json();
-  toast(d.message,r.ok?'ok':'err');
-  if(r.ok){closeModal('m-edit-student');fetchAll()}
-}
-async function delStu(id){
-  if(!confirm('Delete student '+id+'?'))return;
-  const r=await fetch(API+'/students/'+id,{method:'DELETE'});
-  const d=await r.json();
-  toast(d.message,r.ok?'ok':'err');
-  if(r.ok)fetchAll();
-}
-async function doAddCmp(){
-  const p={id:v('ac-id'),name:v('ac-name'),minCgpa:v('ac-cgpa'),maxBacklogs:v('ac-bl'),branches:v('ac-br')};
-  if(!p.id||!p.name){toast('ID and Name are required','err');return}
-  const r=await post(API+'/companies',p);const d=await r.json();
-  toast(d.message,r.ok?'ok':'err');
-  if(r.ok){closeModal('m-add-company');clr(['ac-id','ac-name','ac-cgpa','ac-bl','ac-br']);fetchAll()}
-}
-async function delCmp(id){
-  if(!confirm('Delete company '+id+'?'))return;
-  const r=await fetch(API+'/companies/'+id,{method:'DELETE'});
-  const d=await r.json();
-  toast(d.message,r.ok?'ok':'err');
-  if(r.ok)fetchAll();
-}
+  <!-- MODAL: ADD COMPANY -->
+  <div class="modal-overlay" id="m-add-company">
+    <div class="modal-box">
+      <div class="modal-header">
+        <div>
+          <h3>Add New Company</h3>
+          <p>Set eligibility criteria for the drive</p>
+        </div>
+        <button class="close-btn" onclick="closeModal('m-add-company')">&times;</button>
+      </div>
+      <div class="modal-body">
+        <div class="form-grid">
+          <div class="form-group">
+            <label>Company ID *</label>
+            <input id="ac-id" class="input" placeholder="e.g. CMP108" />
+          </div>
+          <div class="form-group">
+            <label>Company Name *</label>
+            <input id="ac-name" class="input" placeholder="Company name" />
+          </div>
+          <div class="form-group">
+            <label>Minimum CGPA</label>
+            <input id="ac-cgpa" class="input" type="number" step="0.01" min="0" max="10" placeholder="7.50" />
+          </div>
+          <div class="form-group">
+            <label>Max Backlogs Allowed</label>
+            <input id="ac-bl" class="input" type="number" min="0" value="0" />
+          </div>
+          <div class="form-group full-width">
+            <label>Eligible Branches</label>
+            <input id="ac-br" class="input" placeholder="CSE,IT,ECE (leave blank for all branches)" />
+          </div>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-light" onclick="closeModal('m-add-company')">Cancel</button>
+        <button class="btn btn-primary" onclick="addCompany()">Save Company</button>
+      </div>
+    </div>
+  </div>
 
-/* ── Search ────────────────────────── */
-function gSearch(q){
-  q=q.toLowerCase().trim();
-  if(!q){renderStudents(DB.students);renderCompanies(DB.companies);return}
-  renderStudents(DB.students.filter(s=>[s.id,s.name,s.branch,s.email].some(x=>x.toLowerCase().includes(q))));
-  renderCompanies(DB.companies.filter(c=>[c.id,c.name].some(x=>x.toLowerCase().includes(q))));
-}
+  <!-- Toast Notification Container -->
+  <div id="toast-box" class="toast-box"></div>
 
-/* ── Modal ─────────────────────────── */
-function openModal(id){document.getElementById(id).classList.add('show')}
-function closeModal(id){document.getElementById(id).classList.remove('show')}
-document.addEventListener('click',e=>{if(e.target.classList.contains('overlay'))e.target.classList.remove('show')});
-
-/* ── Toast ─────────────────────────── */
-function toast(msg,type='info'){
-  const wrap=document.getElementById('toasts');
-  const el=document.createElement('div');
-  const ic={ok:'✓',err:'✕',info:'ℹ'};
-  el.className='t-item t-'+type;
-  el.innerHTML=`<div class="t-ic">${ic[type]||'ℹ'}</div><div class="t-msg">${msg}</div>`;
-  wrap.appendChild(el);
-  setTimeout(()=>{el.classList.add('out');setTimeout(()=>el.remove(),260)},3200);
-}
-
-/* ── Helpers ───────────────────────── */
-function chip(label,cls){return`<span class="chip ${cls}">${label}</span>`}
-function pf(n){return parseFloat(n).toFixed(2)}
-function cgpaCol(c){const v=parseFloat(c);return v>=8.5?'var(--green)':v>=7?'var(--cyan)':v>=6?'var(--amber)':'var(--red)'}
-function rankBadge(i){
-  if(i===0)return`<span class="chip chip-amber">🥇 1</span>`;
-  if(i===1)return`<span class="chip chip-gray">🥈 2</span>`;
-  if(i===2)return`<span class="chip chip-gray">🥉 3</span>`;
-  return`<span style="color:var(--t3);font-size:12px">#${i+1}</span>`;
-}
-function emptyRow(cols,msg){
-  return`<tr><td colspan="${cols}" class="empty-td">
-    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
-    <p>${msg}</p>
-  </td></tr>`;
-}
-function s$(id,val){const el=document.getElementById(id);if(el)el.textContent=val}
-function v(id){return document.getElementById(id)?.value?.trim()??''}
-function v2(id,val){const el=document.getElementById(id);if(el)el.value=val}
-function clr(ids){ids.forEach(id=>{const el=document.getElementById(id);if(el)el.value=''})}
-function pct(id,w){const el=document.getElementById(id);if(el)el.style.width=w+'%'}
-function post(url,b){return fetch(url,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(b)})}
-window.onload=fetchAll;
-</script>
+  <script src="app.js"></script>
 </body>
 </html>
