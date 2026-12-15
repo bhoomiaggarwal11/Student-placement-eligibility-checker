@@ -1,0 +1,557 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>PlacementHub - Student Placement Dashboard</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+
+  <div class="app-layout">
+
+    <!-- Left Sidebar Navigation -->
+    <aside class="sidebar">
+      <div class="sidebar-brand" onclick="showPage('dashboard')">
+        <div class="brand-logo">P</div>
+        <div>
+          <div class="brand-name">PlacementHub</div>
+          <div class="brand-tag">Placement Cell</div>
+        </div>
+      </div>
+
+      <nav class="sidebar-nav">
+        <button class="nav-btn active" data-page="dashboard" onclick="showPage('dashboard')">
+          <span>Dashboard</span>
+        </button>
+
+        <button class="nav-btn" data-page="students" onclick="showPage('students')">
+          <span>Students</span>
+          <span class="nav-count" id="nav-stu-count">0</span>
+        </button>
+
+        <button class="nav-btn" data-page="companies" onclick="showPage('companies')">
+          <span>Companies</span>
+          <span class="nav-count" id="nav-cmp-count">0</span>
+        </button>
+
+        <button class="nav-btn" data-page="eligibility" onclick="showPage('eligibility')">
+          <span>Eligibility</span>
+        </button>
+
+        <button class="nav-btn" data-page="scheduler" onclick="showPage('scheduler')">
+          <span>Scheduler</span>
+          <span class="nav-count" id="nav-slot-count">0</span>
+        </button>
+      </nav>
+
+      <div class="sidebar-footer">
+        <div class="admin-avatar">A</div>
+        <div>
+          <div class="admin-name">Admin</div>
+          <div class="admin-role">Placement Coordinator</div>
+        </div>
+      </div>
+    </aside>
+
+    <!-- Main Content Area -->
+    <div class="main-area">
+
+      <!-- Top Bar -->
+      <header class="topbar">
+        <div class="topbar-title" id="topbar-title">Dashboard</div>
+
+        <div class="topbar-actions">
+          <input
+            type="text"
+            id="search-input"
+            class="search-input"
+            placeholder="Search student or company..."
+            oninput="searchRecords()"
+          />
+          <span class="live-pill">Live</span>
+          <button class="btn btn-primary" onclick="loadAllData()">Refresh</button>
+        </div>
+      </header>
+
+      <!-- Pages Container -->
+      <main class="content">
+
+        <!-- 1. DASHBOARD PAGE -->
+        <section id="page-dashboard" class="page active">
+          <div class="page-head">
+            <div>
+              <h1>Dashboard Overview</h1>
+              <p>Training &amp; Placement summary at a glance</p>
+            </div>
+            <button class="btn btn-primary" onclick="openModal('m-add-student')">+ Add Student</button>
+          </div>
+
+          <!-- 4 Stat Cards -->
+          <div class="stats-grid">
+            <div class="stat-card">
+              <div class="stat-label">Registered Students</div>
+              <div class="stat-value" id="stat-students">0</div>
+              <div class="stat-sub" id="stat-students-sub">Loading...</div>
+              <div class="progress-track">
+                <div class="progress-fill" id="bar-students"></div>
+              </div>
+            </div>
+
+            <div class="stat-card">
+              <div class="stat-label">Recruiting Companies</div>
+              <div class="stat-value" id="stat-companies">0</div>
+              <div class="stat-sub">Active drives</div>
+              <div class="progress-track">
+                <div class="progress-fill" id="bar-companies"></div>
+              </div>
+            </div>
+
+            <div class="stat-card">
+              <div class="stat-label">Eligible Candidates</div>
+              <div class="stat-value" id="stat-eligible">0</div>
+              <div class="stat-sub">Across all drives</div>
+              <div class="progress-track">
+                <div class="progress-fill fill-green" id="bar-eligible"></div>
+              </div>
+            </div>
+
+            <div class="stat-card">
+              <div class="stat-label">Interview Slots</div>
+              <div class="stat-value" id="stat-slots">0</div>
+              <div class="stat-sub">Clash-free scheduled</div>
+              <div class="progress-track">
+                <div class="progress-fill fill-navy" id="bar-slots"></div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Leaderboard + Branch Distribution -->
+          <div class="two-col">
+            <div class="card">
+              <div class="card-header">
+                <div>
+                  <h2>Academic Leaderboard</h2>
+                  <p>Top students by CGPA</p>
+                </div>
+                <button class="btn btn-light btn-sm" onclick="showPage('students')">View All</button>
+              </div>
+              <div class="table-wrap">
+                <table>
+                  <thead>
+                    <tr>
+                      <th>#</th>
+                      <th>Student</th>
+                      <th>Branch</th>
+                      <th>CGPA</th>
+                      <th>Apt.</th>
+                      <th>Tech.</th>
+                      <th>Backlogs</th>
+                    </tr>
+                  </thead>
+                  <tbody id="dash-top-tbody"></tbody>
+                </table>
+              </div>
+            </div>
+
+            <div class="card">
+              <div class="card-header">
+                <div>
+                  <h2>Branch Distribution</h2>
+                  <p>Students per department</p>
+                </div>
+              </div>
+              <div id="branch-dist-box" class="branch-box"></div>
+            </div>
+          </div>
+
+          <!-- Active Drives Table -->
+          <div class="card">
+            <div class="card-header">
+              <div>
+                <h2>Active Drives</h2>
+                <p>Company eligibility criteria</p>
+              </div>
+              <button class="btn btn-primary btn-sm" onclick="openModal('m-add-company')">+ Add Company</button>
+            </div>
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Company</th>
+                    <th>Min CGPA</th>
+                    <th>Max Backlogs</th>
+                    <th>Allowed Branches</th>
+                    <th>Slots</th>
+                  </tr>
+                </thead>
+                <tbody id="dash-cmp-tbody"></tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        <!-- 2. STUDENTS PAGE -->
+        <section id="page-students" class="page">
+          <div class="page-head">
+            <div>
+              <h1>Students</h1>
+              <p id="students-desc">Manage registered candidates</p>
+            </div>
+            <div class="head-buttons">
+              <label class="btn btn-outline">
+                Import CSV
+                <input type="file" accept=".csv" hidden onchange="importStudentCsv(this)" />
+              </label>
+              <button class="btn btn-primary" onclick="openModal('m-add-student')">+ Add Student</button>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Student</th>
+                    <th>Branch</th>
+                    <th>Sem</th>
+                    <th>CGPA</th>
+                    <th>Backlogs</th>
+                    <th>Aptitude</th>
+                    <th>Technical</th>
+                    <th>Contact</th>
+                    <th>Actions</th>
+                  </tr>
+                </thead>
+                <tbody id="students-tbody"></tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        <!-- 3. COMPANIES PAGE -->
+        <section id="page-companies" class="page">
+          <div class="page-head">
+            <div>
+              <h1>Companies</h1>
+              <p id="companies-desc">Manage recruitment drives</p>
+            </div>
+            <div class="head-buttons">
+              <label class="btn btn-outline">
+                Import CSV
+                <input type="file" accept=".csv" hidden onchange="importCompanyCsv(this)" />
+              </label>
+              <button class="btn btn-primary" onclick="openModal('m-add-company')">+ Add Company</button>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Company</th>
+                    <th>Min CGPA</th>
+                    <th>Max Backlogs</th>
+                    <th>Eligible Branches</th>
+                    <th>Actions</th>
+                  </tr>
+                </thead>
+                <tbody id="companies-tbody"></tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        <!-- 4. ELIGIBILITY PAGE -->
+        <section id="page-eligibility" class="page">
+          <div class="page-head">
+            <div>
+              <h1>Eligibility Checker</h1>
+              <p>Check whether a student qualifies for a company drive</p>
+            </div>
+          </div>
+
+          <div class="two-col">
+            <div class="card card-pad">
+              <h2 class="section-subtitle">Select Student &amp; Company</h2>
+              <div class="form-group">
+                <label for="elig-stu-select">Student</label>
+                <select id="elig-stu-select" class="input" onchange="evaluateEligibility()"></select>
+              </div>
+              <div class="form-group">
+                <label for="elig-cmp-select">Company</label>
+                <select id="elig-cmp-select" class="input" onchange="evaluateEligibility()"></select>
+              </div>
+            </div>
+
+            <div class="card card-pad">
+              <h2 class="section-subtitle">Evaluation Result</h2>
+              <div id="elig-result-box">
+                <p class="muted-text">Select both student and company to run the check.</p>
+              </div>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-header">
+              <div>
+                <h2>Shortlisted Candidates</h2>
+                <p id="elig-cmp-title">Select a company above</p>
+              </div>
+              <span class="badge badge-blue" id="elig-count-badge">0 candidates</span>
+            </div>
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th>#</th>
+                    <th>Student</th>
+                    <th>Branch</th>
+                    <th>CGPA</th>
+                    <th>Backlogs</th>
+                  </tr>
+                </thead>
+                <tbody id="elig-tbody"></tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        <!-- 5. SCHEDULER PAGE -->
+        <section id="page-scheduler" class="page">
+          <div class="page-head">
+            <div>
+              <h1>Interview Scheduler</h1>
+              <p>Auto-scheduled clash-free interview slots</p>
+            </div>
+            <button class="btn btn-danger" onclick="clearAllSlots()">Clear All Slots</button>
+          </div>
+
+          <div class="kpi-grid">
+            <div class="stat-card">
+              <div class="stat-label">Interview Rooms</div>
+              <div class="stat-value">4</div>
+              <div class="stat-sub">Available venues</div>
+            </div>
+            <div class="stat-card">
+              <div class="stat-label">Scheduling Clashes</div>
+              <div class="stat-value">0</div>
+              <div class="stat-sub">Verified conflict-free</div>
+            </div>
+            <div class="stat-card">
+              <div class="stat-label">Booked Slots</div>
+              <div class="stat-value" id="kpi-slots">0</div>
+              <div class="stat-sub">Confirmed interviews</div>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-header">
+              <div>
+                <h2>Interview Timetable</h2>
+                <p>All scheduled candidate slots</p>
+              </div>
+              <span class="badge badge-blue" id="slot-count-badge">0 slots</span>
+            </div>
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Slot ID</th>
+                    <th>Candidate</th>
+                    <th>Company</th>
+                    <th>Round</th>
+                    <th>Venue</th>
+                    <th>Time</th>
+                    <th>Date</th>
+                  </tr>
+                </thead>
+                <tbody id="slots-tbody"></tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+      </main>
+    </div>
+  </div>
+
+  <!-- MODAL: ADD STUDENT -->
+  <div class="modal-overlay" id="m-add-student">
+    <div class="modal-box">
+      <div class="modal-header">
+        <div>
+          <h3>Add New Student</h3>
+          <p>Register a new candidate profile</p>
+        </div>
+        <button class="close-btn" onclick="closeModal('m-add-student')">&times;</button>
+      </div>
+      <div class="modal-body">
+        <div class="form-grid">
+          <div class="form-group">
+            <label>Student ID *</label>
+            <input id="as-id" class="input" placeholder="e.g. STU109" />
+          </div>
+          <div class="form-group">
+            <label>Full Name *</label>
+            <input id="as-name" class="input" placeholder="Full name" />
+          </div>
+          <div class="form-group">
+            <label>Email *</label>
+            <input id="as-email" class="input" type="email" placeholder="student@university.edu" />
+          </div>
+          <div class="form-group">
+            <label>Phone</label>
+            <input id="as-phone" class="input" placeholder="10-digit number" />
+          </div>
+          <div class="form-group">
+            <label>Branch</label>
+            <select id="as-branch" class="input">
+              <option value="CSE">CSE - Computer Science</option>
+              <option value="IT">IT - Information Technology</option>
+              <option value="ECE">ECE - Electronics &amp; Comm.</option>
+              <option value="MECH">MECH - Mechanical</option>
+              <option value="CIVIL">CIVIL - Civil Engineering</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label>Semester (1-8)</label>
+            <input id="as-sem" class="input" type="number" min="1" max="8" placeholder="7" />
+          </div>
+          <div class="form-group">
+            <label>CGPA (0-10)</label>
+            <input id="as-cgpa" class="input" type="number" step="0.01" min="0" max="10" placeholder="8.50" />
+          </div>
+          <div class="form-group">
+            <label>Active Backlogs</label>
+            <input id="as-bl" class="input" type="number" min="0" value="0" />
+          </div>
+          <div class="form-group">
+            <label>Aptitude Score (0-100)</label>
+            <input id="as-apt" class="input" type="number" min="0" max="100" value="0" />
+          </div>
+          <div class="form-group">
+            <label>Technical Score (0-100)</label>
+            <input id="as-tech" class="input" type="number" min="0" max="100" value="0" />
+          </div>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-light" onclick="closeModal('m-add-student')">Cancel</button>
+        <button class="btn btn-primary" onclick="addStudent()">Save Student</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: EDIT STUDENT -->
+  <div class="modal-overlay" id="m-edit-student">
+    <div class="modal-box">
+      <div class="modal-header">
+        <div>
+          <h3>Edit Student</h3>
+          <p id="edit-student-sub">Update student record</p>
+        </div>
+        <button class="close-btn" onclick="closeModal('m-edit-student')">&times;</button>
+      </div>
+      <div class="modal-body">
+        <input type="hidden" id="es-id" />
+        <div class="form-grid">
+          <div class="form-group">
+            <label>Full Name *</label>
+            <input id="es-name" class="input" />
+          </div>
+          <div class="form-group">
+            <label>Email *</label>
+            <input id="es-email" class="input" type="email" />
+          </div>
+          <div class="form-group">
+            <label>Phone</label>
+            <input id="es-phone" class="input" />
+          </div>
+          <div class="form-group">
+            <label>Branch</label>
+            <select id="es-branch" class="input">
+              <option value="CSE">CSE</option>
+              <option value="IT">IT</option>
+              <option value="ECE">ECE</option>
+              <option value="MECH">MECH</option>
+              <option value="CIVIL">CIVIL</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label>Semester</label>
+            <input id="es-sem" class="input" type="number" min="1" max="8" />
+          </div>
+          <div class="form-group">
+            <label>CGPA</label>
+            <input id="es-cgpa" class="input" type="number" step="0.01" min="0" max="10" />
+          </div>
+          <div class="form-group">
+            <label>Backlogs</label>
+            <input id="es-bl" class="input" type="number" min="0" />
+          </div>
+          <div class="form-group">
+            <label>Aptitude Score (0-100)</label>
+            <input id="es-apt" class="input" type="number" min="0" max="100" />
+          </div>
+          <div class="form-group">
+            <label>Technical Score (0-100)</label>
+            <input id="es-tech" class="input" type="number" min="0" max="100" />
+          </div>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-light" onclick="closeModal('m-edit-student')">Cancel</button>
+        <button class="btn btn-primary" onclick="updateStudent()">Update Record</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: ADD COMPANY -->
+  <div class="modal-overlay" id="m-add-company">
+    <div class="modal-box">
+      <div class="modal-header">
+        <div>
+          <h3>Add New Company</h3>
+          <p>Set eligibility criteria for the drive</p>
+        </div>
+        <button class="close-btn" onclick="closeModal('m-add-company')">&times;</button>
+      </div>
+      <div class="modal-body">
+        <div class="form-grid">
+          <div class="form-group">
+            <label>Company ID *</label>
+            <input id="ac-id" class="input" placeholder="e.g. CMP108" />
+          </div>
+          <div class="form-group">
+            <label>Company Name *</label>
+            <input id="ac-name" class="input" placeholder="Company name" />
+          </div>
+          <div class="form-group">
+            <label>Minimum CGPA</label>
+            <input id="ac-cgpa" class="input" type="number" step="0.01" min="0" max="10" placeholder="7.50" />
+          </div>
+          <div class="form-group">
+            <label>Max Backlogs Allowed</label>
+            <input id="ac-bl" class="input" type="number" min="0" value="0" />
+          </div>
+          <div class="form-group full-width">
+            <label>Eligible Branches</label>
+            <input id="ac-br" class="input" placeholder="CSE,IT,ECE (leave blank for all branches)" />
+          </div>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-light" onclick="closeModal('m-add-company')">Cancel</button>
+        <button class="btn btn-primary" onclick="addCompany()">Save Company</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Notification Container -->
+  <div id="toast-box" class="toast-box"></div>
+
+  <script src="app.js"></script>
+</body>
+</html>

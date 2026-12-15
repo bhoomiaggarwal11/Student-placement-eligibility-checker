@@ -282,13 +282,13 @@ async function addStudent() {
     id: getValue("as-id"),
     name: getValue("as-name"),
     email: getValue("as-email"),
-    phone: getValue("as-phone"),
-    branch: getValue("as-branch"),
-    semester: getValue("as-sem"),
-    cgpa: getValue("as-cgpa"),
-    backlogs: getValue("as-bl"),
-    aptitudeScore: getValue("as-apt"),
-    technicalScore: getValue("as-tech")
+    phone: getValue("as-phone") || "0000000000",
+    branch: getValue("as-branch") || "CSE",
+    semester: getValue("as-sem") || "1",
+    cgpa: getValue("as-cgpa") || "0",
+    backlogs: getValue("as-bl") || "0",
+    aptitudeScore: getValue("as-apt") || "0",
+    technicalScore: getValue("as-tech") || "0"
   };
 
   if (!payload.id || !payload.name || !payload.email) {
@@ -296,20 +296,27 @@ async function addStudent() {
     return;
   }
 
-  let response = await fetch(API_URL + "/students", {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify(payload)
-  });
+  try {
+    let response = await fetch(API_URL + "/students", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(payload)
+    });
 
-  let data = await response.json();
-  if (response.ok) {
-    showToast(data.message, "ok");
-    closeModal("m-add-student");
-    clearFields(["as-id", "as-name", "as-email", "as-phone", "as-sem", "as-cgpa", "as-bl", "as-apt", "as-tech"]);
-    loadAllData();
-  } else {
-    showToast(data.message, "err");
+    let data = await response.json();
+    if (response.ok) {
+      showToast(data.message, "ok");
+      closeModal("m-add-student");
+      clearFields(["as-id", "as-name", "as-email", "as-phone", "as-sem", "as-cgpa"]);
+      setValue("as-bl", "0");
+      setValue("as-apt", "0");
+      setValue("as-tech", "0");
+      loadAllData();
+    } else {
+      showToast(data.message || "Could not add student.", "err");
+    }
+  } catch (err) {
+    showToast("Cannot reach server. Make sure Java Main is running on port 8080.", "err");
   }
 }
 
@@ -345,28 +352,37 @@ async function updateStudent() {
   let payload = {
     name: getValue("es-name"),
     email: getValue("es-email"),
-    phone: getValue("es-phone"),
-    branch: getValue("es-branch"),
-    semester: getValue("es-sem"),
-    cgpa: getValue("es-cgpa"),
-    backlogs: getValue("es-bl"),
-    aptitudeScore: getValue("es-apt"),
-    technicalScore: getValue("es-tech")
+    phone: getValue("es-phone") || "0000000000",
+    branch: getValue("es-branch") || "CSE",
+    semester: getValue("es-sem") || "1",
+    cgpa: getValue("es-cgpa") || "0",
+    backlogs: getValue("es-bl") || "0",
+    aptitudeScore: getValue("es-apt") || "0",
+    technicalScore: getValue("es-tech") || "0"
   };
 
-  let response = await fetch(API_URL + "/students/" + id, {
-    method: "PUT",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify(payload)
-  });
+  if (!payload.name || !payload.email) {
+    showToast("Name and Email are required.", "err");
+    return;
+  }
 
-  let data = await response.json();
-  if (response.ok) {
-    showToast(data.message, "ok");
-    closeModal("m-edit-student");
-    loadAllData();
-  } else {
-    showToast(data.message, "err");
+  try {
+    let response = await fetch(API_URL + "/students/" + encodeURIComponent(id), {
+      method: "PUT",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(payload)
+    });
+
+    let data = await response.json();
+    if (response.ok) {
+      showToast(data.message, "ok");
+      closeModal("m-edit-student");
+      loadAllData();
+    } else {
+      showToast(data.message || "Could not update student.", "err");
+    }
+  } catch (err) {
+    showToast("Cannot reach server. Make sure Java Main is running on port 8080.", "err");
   }
 }
 
@@ -375,14 +391,18 @@ async function deleteStudent(id) {
     return;
   }
 
-  let response = await fetch(API_URL + "/students/" + id, { method: "DELETE" });
-  let data = await response.json();
+  try {
+    let response = await fetch(API_URL + "/students/" + encodeURIComponent(id), { method: "DELETE" });
+    let data = await response.json();
 
-  if (response.ok) {
-    showToast(data.message, "ok");
-    loadAllData();
-  } else {
-    showToast(data.message, "err");
+    if (response.ok) {
+      showToast(data.message, "ok");
+      loadAllData();
+    } else {
+      showToast(data.message || "Could not delete student.", "err");
+    }
+  } catch (err) {
+    showToast("Cannot reach server. Make sure Java Main is running on port 8080.", "err");
   }
 }
 
@@ -425,8 +445,8 @@ async function addCompany() {
   let payload = {
     id: getValue("ac-id"),
     name: getValue("ac-name"),
-    minCgpa: getValue("ac-cgpa"),
-    maxBacklogs: getValue("ac-bl"),
+    minCgpa: getValue("ac-cgpa") || "0",
+    maxBacklogs: getValue("ac-bl") || "0",
     branches: getValue("ac-br")
   };
 
@@ -435,20 +455,25 @@ async function addCompany() {
     return;
   }
 
-  let response = await fetch(API_URL + "/companies", {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify(payload)
-  });
+  try {
+    let response = await fetch(API_URL + "/companies", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(payload)
+    });
 
-  let data = await response.json();
-  if (response.ok) {
-    showToast(data.message, "ok");
-    closeModal("m-add-company");
-    clearFields(["ac-id", "ac-name", "ac-cgpa", "ac-bl", "ac-br"]);
-    loadAllData();
-  } else {
-    showToast(data.message, "err");
+    let data = await response.json();
+    if (response.ok) {
+      showToast(data.message, "ok");
+      closeModal("m-add-company");
+      clearFields(["ac-id", "ac-name", "ac-cgpa", "ac-br"]);
+      setValue("ac-bl", "0");
+      loadAllData();
+    } else {
+      showToast(data.message || "Could not add company.", "err");
+    }
+  } catch (err) {
+    showToast("Cannot reach server. Make sure Java Main is running on port 8080.", "err");
   }
 }
 
@@ -457,14 +482,18 @@ async function deleteCompany(id) {
     return;
   }
 
-  let response = await fetch(API_URL + "/companies/" + id, { method: "DELETE" });
-  let data = await response.json();
+  try {
+    let response = await fetch(API_URL + "/companies/" + encodeURIComponent(id), { method: "DELETE" });
+    let data = await response.json();
 
-  if (response.ok) {
-    showToast(data.message, "ok");
-    loadAllData();
-  } else {
-    showToast(data.message, "err");
+    if (response.ok) {
+      showToast(data.message, "ok");
+      loadAllData();
+    } else {
+      showToast(data.message || "Could not delete company.", "err");
+    }
+  } catch (err) {
+    showToast("Cannot reach server. Make sure Java Main is running on port 8080.", "err");
   }
 }
 
@@ -646,14 +675,18 @@ async function clearAllSlots() {
     return;
   }
 
-  let response = await fetch(API_URL + "/slots/clear", { method: "DELETE" });
-  let data = await response.json();
+  try {
+    let response = await fetch(API_URL + "/slots/clear", { method: "DELETE" });
+    let data = await response.json();
 
-  if (response.ok) {
-    showToast(data.message, "info");
-    loadAllData();
-  } else {
-    showToast(data.message, "err");
+    if (response.ok) {
+      showToast(data.message, "info");
+      loadAllData();
+    } else {
+      showToast(data.message || "Could not clear slots.", "err");
+    }
+  } catch (err) {
+    showToast("Cannot reach server. Make sure Java Main is running on port 8080.", "err");
   }
 }
 
@@ -700,18 +733,22 @@ async function importStudentCsv(input) {
   input.value = "";
   showToast("Importing students...", "info");
 
-  let response = await fetch(API_URL + "/students/import-csv", {
-    method: "POST",
-    headers: { "Content-Type": "text/plain" },
-    body: csvText
-  });
+  try {
+    let response = await fetch(API_URL + "/students/import-csv", {
+      method: "POST",
+      headers: { "Content-Type": "text/plain" },
+      body: csvText
+    });
 
-  let data = await response.json();
-  if (response.ok) {
-    showToast(data.message, "ok");
-    loadAllData();
-  } else {
-    showToast(data.message, "err");
+    let data = await response.json();
+    if (response.ok) {
+      showToast(data.message, "ok");
+      loadAllData();
+    } else {
+      showToast(data.message || "CSV import failed.", "err");
+    }
+  } catch (err) {
+    showToast("Cannot reach server. Make sure Java Main is running on port 8080.", "err");
   }
 }
 
@@ -725,18 +762,22 @@ async function importCompanyCsv(input) {
   input.value = "";
   showToast("Importing companies...", "info");
 
-  let response = await fetch(API_URL + "/companies/import-csv", {
-    method: "POST",
-    headers: { "Content-Type": "text/plain" },
-    body: csvText
-  });
+  try {
+    let response = await fetch(API_URL + "/companies/import-csv", {
+      method: "POST",
+      headers: { "Content-Type": "text/plain" },
+      body: csvText
+    });
 
-  let data = await response.json();
-  if (response.ok) {
-    showToast(data.message, "ok");
-    loadAllData();
-  } else {
-    showToast(data.message, "err");
+    let data = await response.json();
+    if (response.ok) {
+      showToast(data.message, "ok");
+      loadAllData();
+    } else {
+      showToast(data.message || "CSV import failed.", "err");
+    }
+  } catch (err) {
+    showToast("Cannot reach server. Make sure Java Main is running on port 8080.", "err");
   }
 }
 
