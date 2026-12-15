@@ -908,14 +908,23 @@ const INTERVIEW_TIMINGS = [
   "04:30 PM - 05:30 PM"
 ];
 
+function normalizeText(value) {
+  return String(value || "").trim().toLowerCase();
+}
+
 function hasSlotClash(room, timeSlot, date, studentId) {
+  let targetDate = normalizeText(date);
+  let targetTime = normalizeText(timeSlot);
+  let targetRoom = normalizeText(room);
+  let targetStudent = normalizeText(studentId);
+
   for (let i = 0; i < allSlots.length; i++) {
     let existing = allSlots[i];
-    if (existing.date === date && existing.timeSlot === timeSlot) {
-      if (existing.room === room) {
+    if (normalizeText(existing.date) === targetDate && normalizeText(existing.timeSlot) === targetTime) {
+      if (normalizeText(existing.room) === targetRoom) {
         return true;
       }
-      if (existing.studentId === studentId) {
+      if (normalizeText(existing.studentId) === targetStudent) {
         return true;
       }
     }
@@ -924,19 +933,80 @@ function hasSlotClash(room, timeSlot, date, studentId) {
 }
 
 function alreadyScheduledForDrive(studentId, companyName, roundName) {
+  let targetStudent = normalizeText(studentId);
+  let targetCompany = normalizeText(companyName);
+  let targetRound = normalizeText(roundName);
+
   for (let i = 0; i < allSlots.length; i++) {
     let s = allSlots[i];
-    if (s.studentId === studentId && s.companyName === companyName && s.roundName === roundName) {
+    if (
+      normalizeText(s.studentId) === targetStudent &&
+      normalizeText(s.companyName) === targetCompany &&
+      normalizeText(s.roundName) === targetRound
+    ) {
       return true;
     }
   }
   return false;
 }
 
+function hasPassedRound1(studentId, companyName) {
+  let targetStudent = normalizeText(studentId);
+  let targetCompany = normalizeText(companyName);
+
+  for (let i = 0; i < allSlots.length; i++) {
+    let s = allSlots[i];
+    if (
+      normalizeText(s.studentId) === targetStudent &&
+      normalizeText(s.companyName) === targetCompany &&
+      normalizeText(s.roundName) === "round 1" &&
+      s.passed === true
+    ) {
+      return true;
+    }
+  }
+  return false;
+}
+
+function getNextSlotNumber() {
+  let maxNum = 0;
+  for (let i = 0; i < allSlots.length; i++) {
+    let parts = String(allSlots[i].slotId || "").split("-");
+    let num = parseInt(parts[parts.length - 1]);
+    if (!isNaN(num) && num > maxNum) {
+      maxNum = num;
+    }
+  }
+  return maxNum + 1;
+}
+
+function toggleSlotPass(slotId) {
+  for (let i = 0; i < allSlots.length; i++) {
+    if (allSlots[i].slotId === slotId) {
+      allSlots[i].passed = !allSlots[i].passed;
+      if (isDemoMode) {
+        saveDemoData();
+      }
+      renderSlotsTable();
+      if (allSlots[i].passed) {
+        showToast(allSlots[i].studentName + " marked Passed in Round 1.", "ok");
+      } else {
+        showToast(allSlots[i].studentName + " marked Pending in Round 1.", "info");
+      }
+      return;
+    }
+  }
+}
+
 function autoScheduleSlots() {
   let companyId = getValue("sch-cmp-select");
-  let roundName = getValue("sch-round") || "Technical Round 1";
+  let roundName = getValue("sch-round") || "Round 1";
   let driveDate = getValue("sch-date") || new Date().toISOString().split("T")[0];
+
+  if (normalizeText(roundName) === "all rounds") {
+    showToast("Please select Round 1 or Round 2 to schedule.", "err");
+    return;
+  }
 
   let company = findById(allCompanies, companyId);
   if (!company) {
@@ -945,20 +1015,29 @@ function autoScheduleSlots() {
   }
 
   // Find all eligible students for the selected company
-  let eligible = [];
+  let candidates = [];
   for (let i = 0; i < allStudents.length; i++) {
-    if (checkStudentEligible(allStudents[i], company)) {
-      eligible.push(allStudents[i]);
+    let student = allStudents[i];
+    if (!checkStudentEligible(student, company)) {
+      continue;
     }
+    if (normalizeText(roundName) === "round 2" && !hasPassedRound1(student.id, company.name)) {
+      continue;
+    }
+    candidates.push(student);
   }
 
-  if (eligible.length === 0) {
-    showToast("No eligible students found for " + company.name + ".", "err");
+  if (candidates.length === 0) {
+    if (normalizeText(roundName) === "round 2") {
+      showToast("No students have passed Round 1 for " + company.name + " yet.", "err");
+    } else {
+      showToast("No eligible students found for " + company.name + ".", "err");
+    }
     return;
   }
 
-  // Sort eligible candidates by highest CGPA first (merit priority)
-  eligible.sort(function (a, b) {
+  // Sort candidates by highest CGPA first (merit priority)
+  candidates.sort(function (a, b) {
     return b.cgpa - a.cgpa;
   });
 
@@ -967,8 +1046,8 @@ function autoScheduleSlots() {
   let timingIndex = 0;
   let totalCombinations = INTERVIEW_VENUES.length * INTERVIEW_TIMINGS.length;
 
-  for (let i = 0; i < eligible.length; i++) {
-    let student = eligible[i];
+  for (let i = 0; i < candidates.length; i++) {
+    let student = candidates[i];
     if (alreadyScheduledForDrive(student.id, company.name, roundName)) {
       continue;
     }
@@ -982,14 +1061,15 @@ function autoScheduleSlots() {
 
       if (!hasSlotClash(room, time, driveDate, student.id)) {
         let newSlot = {
-          slotId: "SLOT-" + (allSlots.length + 1),
+          slotId: "SLOT-" + getNextSlotNumber(),
           studentId: student.id,
           studentName: student.name,
           companyName: company.name,
           roundName: roundName,
           room: room,
           timeSlot: time,
-          date: driveDate
+          date: driveDate,
+          passed: false
         };
         allSlots.push(newSlot);
         assignedCount = assignedCount + 1;
@@ -1006,7 +1086,7 @@ function autoScheduleSlots() {
   }
 
   if (assignedCount === 0) {
-    showToast("All eligible candidates already have slots (or no free slots left).", "info");
+    showToast("All eligible candidates already have slots for " + roundName + ".", "info");
     return;
   }
 
@@ -1014,25 +1094,47 @@ function autoScheduleSlots() {
     saveDemoData();
   }
 
-  showToast("Scheduled " + assignedCount + " clash-free slot(s) for " + company.name + ".", "ok");
+  showToast("Scheduled " + assignedCount + " clash-free " + roundName + " slot(s) for " + company.name + ".", "ok");
   updateDashboard(computeLocalStats());
 }
 
 function renderSlotsTable() {
-  let count = allSlots.length;
-  setText("kpi-slots", count);
-  setText("slot-count-badge", count + " slots");
-  setText("nav-slot-count", count);
+  let totalCount = allSlots.length;
+  setText("kpi-slots", totalCount);
+  setText("nav-slot-count", totalCount);
+
+  let selectedRound = getValue("sch-round") || "All Rounds";
+  let filteredSlots = [];
+
+  for (let i = 0; i < allSlots.length; i++) {
+    if (normalizeText(selectedRound) === "all rounds") {
+      filteredSlots.push(allSlots[i]);
+    } else if (normalizeText(allSlots[i].roundName) === normalizeText(selectedRound)) {
+      filteredSlots.push(allSlots[i]);
+    }
+  }
+
+  setText("slot-count-badge", filteredSlots.length + " slots");
 
   let tbody = document.getElementById("slots-tbody");
-  if (count === 0) {
-    tbody.innerHTML = emptyRow(7, "No interview slots scheduled yet.");
+  if (filteredSlots.length === 0) {
+    tbody.innerHTML = emptyRow(8, "No interview slots scheduled for " + selectedRound + ".");
     return;
   }
 
   let html = "";
-  for (let i = 0; i < allSlots.length; i++) {
-    let slot = allSlots[i];
+  for (let i = 0; i < filteredSlots.length; i++) {
+    let slot = filteredSlots[i];
+    let resultHtml = "<span class='badge badge-blue'>Scheduled</span>";
+
+    if (normalizeText(slot.roundName) === "round 1") {
+      if (slot.passed === true) {
+        resultHtml = "<button class='btn btn-primary btn-sm' onclick=\"toggleSlotPass('" + escapeHtml(slot.slotId) + "')\">Passed</button>";
+      } else {
+        resultHtml = "<button class='btn btn-outline btn-sm' onclick=\"toggleSlotPass('" + escapeHtml(slot.slotId) + "')\">Mark Pass</button>";
+      }
+    }
+
     html +=
       "<tr>" +
       "<td><span class='sub-id'>" + escapeHtml(slot.slotId) + "</span></td>" +
@@ -1042,6 +1144,7 @@ function renderSlotsTable() {
       "<td>" + makeBadge(escapeHtml(slot.room), "badge-gray") + "</td>" +
       "<td>" + escapeHtml(slot.timeSlot) + "</td>" +
       "<td>" + escapeHtml(slot.date) + "</td>" +
+      "<td>" + resultHtml + "</td>" +
       "</tr>";
   }
 

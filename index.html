@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>PlacementHub - Student Placement Dashboard</title>
-  <link rel="stylesheet" href="styles.css?v=5" />
+  <link rel="stylesheet" href="styles.css?v=7" />
 </head>
 <body>
 
@@ -355,7 +355,11 @@
               </div>
               <div class="form-group">
                 <label for="sch-round">Round Name</label>
-                <input id="sch-round" class="input" value="Technical Round 1" placeholder="e.g. Technical Round 1" />
+                <select id="sch-round" class="input" onchange="renderSlotsTable()">
+                  <option value="Round 1">Round 1</option>
+                  <option value="Round 2">Round 2</option>
+                  <option value="All Rounds">All Rounds</option>
+                </select>
               </div>
               <div class="form-group">
                 <label for="sch-date">Drive Date</label>
@@ -387,6 +391,7 @@
                     <th>Venue</th>
                     <th>Time</th>
                     <th>Date</th>
+                    <th>Result</th>
                   </tr>
                 </thead>
                 <tbody id="slots-tbody"></tbody>
@@ -576,6 +581,6 @@
   <!-- Toast Notification Container -->
   <div id="toast-box" class="toast-box"></div>
 
-  <script src="app.js?v=5"></script>
+  <script src="app.js?v=7"></script>
 </body>
 </html>

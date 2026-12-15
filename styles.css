@@ -51,6 +51,9 @@ body {
   flex-direction: column;
   padding: 22px 16px;
   flex-shrink: 0;
+  position: sticky;
+  top: 0;
+  height: 100vh;
 }
 
 .sidebar-brand {
@@ -765,6 +768,8 @@ tbody tr:last-child td {
   }
   .sidebar {
     width: 100%;
+    position: static;
+    height: auto;
   }
   .stats-grid,
   .kpi-grid,

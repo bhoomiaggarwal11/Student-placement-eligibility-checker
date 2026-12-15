@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>PlacementHub - Student Placement Dashboard</title>
-  <link rel="stylesheet" href="styles.css" />
+  <link rel="stylesheet" href="styles.css?v=7" />
 </head>
 <body>
 
@@ -346,6 +346,32 @@
             </div>
           </div>
 
+          <div class="card card-pad">
+            <h2 class="section-subtitle">Auto-Schedule Interview Slots</h2>
+            <div class="schedule-form">
+              <div class="form-group">
+                <label for="sch-cmp-select">Company</label>
+                <select id="sch-cmp-select" class="input"></select>
+              </div>
+              <div class="form-group">
+                <label for="sch-round">Round Name</label>
+                <select id="sch-round" class="input" onchange="renderSlotsTable()">
+                  <option value="Round 1">Round 1</option>
+                  <option value="Round 2">Round 2</option>
+                  <option value="All Rounds">All Rounds</option>
+                </select>
+              </div>
+              <div class="form-group">
+                <label for="sch-date">Drive Date</label>
+                <input id="sch-date" class="input" type="date" />
+              </div>
+              <div class="form-group">
+                <label>&nbsp;</label>
+                <button class="btn btn-primary" onclick="autoScheduleSlots()">Auto-Schedule</button>
+              </div>
+            </div>
+          </div>
+
           <div class="card">
             <div class="card-header">
               <div>
@@ -365,6 +391,7 @@
                     <th>Venue</th>
                     <th>Time</th>
                     <th>Date</th>
+                    <th>Result</th>
                   </tr>
                 </thead>
                 <tbody id="slots-tbody"></tbody>
@@ -409,6 +436,7 @@
             <label>Branch</label>
             <select id="as-branch" class="input">
               <option value="CSE">CSE - Computer Science</option>
+              <option value="AIML">AIML - AI &amp; Machine Learning</option>
               <option value="IT">IT - Information Technology</option>
               <option value="ECE">ECE - Electronics &amp; Comm.</option>
               <option value="MECH">MECH - Mechanical</option>
@@ -473,6 +501,7 @@
             <label>Branch</label>
             <select id="es-branch" class="input">
               <option value="CSE">CSE</option>
+              <option value="AIML">AIML</option>
               <option value="IT">IT</option>
               <option value="ECE">ECE</option>
               <option value="MECH">MECH</option>
@@ -552,6 +581,6 @@
   <!-- Toast Notification Container -->
   <div id="toast-box" class="toast-box"></div>
 
-  <script src="app.js"></script>
+  <script src="app.js?v=7"></script>
 </body>
 </html>
