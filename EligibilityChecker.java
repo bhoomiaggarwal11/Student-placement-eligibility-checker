@@ -52,16 +52,20 @@ public class EligibilityChecker {
             return new EvaluationResult(false, EligibilityVerdict.CGPA_DEFICIT, false, false, false, 0.0);
         }
 
-        boolean cgpaOk = student.getCgpa() >= company.getMinimumCgpa();
-        boolean backlogsOk = student.getBacklogs() <= company.getMaximumBacklogs();
+        boolean cgpaOk = student.getCgpa() >= 0.0 && student.getCgpa() <= 10.0
+                && company.getMinimumCgpa() >= 0.0 && company.getMinimumCgpa() <= 10.0
+                && student.getCgpa() >= company.getMinimumCgpa();
+        boolean backlogsOk = student.getBacklogs() >= 0 && company.getMaximumBacklogs() >= 0
+                && student.getBacklogs() <= company.getMaximumBacklogs();
         double cgpaGap = student.getCgpa() - company.getMinimumCgpa();
 
         ArrayList<String> allowedBranches = company.getEligibleBranches();
         boolean branchOk = true;
         if (allowedBranches != null && !allowedBranches.isEmpty()) {
             branchOk = false;
+            String stuBranch = student.getBranch() != null ? student.getBranch().trim() : "";
             for (String allowed : allowedBranches) {
-                if (allowed.trim().equalsIgnoreCase(student.getBranch().trim())) {
+                if (allowed != null && !stuBranch.isEmpty() && allowed.trim().equalsIgnoreCase(stuBranch)) {
                     branchOk = true;
                     break;
                 }

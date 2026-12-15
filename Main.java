@@ -1,5 +1,3 @@
-import java.util.ArrayList;
-
 public class Main {
 
     static StudentManager studentManager;
@@ -7,7 +5,11 @@ public class Main {
     static InterviewScheduler scheduler;
 
     public static void main(String[] args) {
-        DBInitializer.initialize();
+        if (!DBInitializer.initialize()) {
+            System.out.println("Server startup aborted: Please verify MySQL is running and DB_USER/DB_PASSWORD are set.");
+            return;
+        }
+
         studentManager = new StudentManager();
         companyManager = new CompanyManager();
         scheduler      = new InterviewScheduler();

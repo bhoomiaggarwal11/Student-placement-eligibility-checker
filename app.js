@@ -187,8 +187,7 @@ function updateDashboard(stats) {
   renderDashboardTop();
   renderBranchDistribution();
   renderDashboardCompanies();
-  renderStudentsTable(allStudents);
-  renderCompaniesTable(allCompanies);
+  searchRecords();
   renderSlotsTable();
   populateEligibilityDropdowns();
 }
@@ -205,7 +204,10 @@ function renderDashboardTop() {
 
   let sorted = allStudents.slice();
   sorted.sort(function (a, b) {
-    return b.cgpa - a.cgpa;
+    if (b.cgpa !== a.cgpa) {
+      return b.cgpa - a.cgpa;
+    }
+    return a.backlogs - b.backlogs;
   });
 
   let limit = Math.min(sorted.length, 6);
@@ -357,6 +359,42 @@ function renderStudentsTable(list) {
   tbody.innerHTML = html;
 }
 
+function validateStudentPayload(payload, requireId) {
+  if (requireId && !payload.id) {
+    return "Student ID is required.";
+  }
+  if (!payload.name || payload.name.length < 2) {
+    return "Name must be at least 2 characters.";
+  }
+  if (!payload.email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(payload.email)) {
+    return "Please enter a valid email address.";
+  }
+  if (!payload.branch) {
+    return "Branch is required.";
+  }
+  let sem = parseInt(payload.semester);
+  if (isNaN(sem) || sem < 1 || sem > 8) {
+    return "Semester must be between 1 and 8.";
+  }
+  let cgpa = parseFloat(payload.cgpa);
+  if (isNaN(cgpa) || cgpa < 0 || cgpa > 10) {
+    return "CGPA must be between 0 and 10.";
+  }
+  let bl = parseInt(payload.backlogs);
+  if (isNaN(bl) || bl < 0) {
+    return "Backlogs cannot be negative.";
+  }
+  let apt = parseInt(payload.aptitudeScore);
+  if (isNaN(apt) || apt < 0 || apt > 100) {
+    return "Aptitude score must be between 0 and 100.";
+  }
+  let tech = parseInt(payload.technicalScore);
+  if (isNaN(tech) || tech < 0 || tech > 100) {
+    return "Technical score must be between 0 and 100.";
+  }
+  return null;
+}
+
 async function addStudent() {
   let payload = {
     id: getValue("as-id").toUpperCase(),
@@ -371,8 +409,9 @@ async function addStudent() {
     technicalScore: getValue("as-tech") || "0"
   };
 
-  if (!payload.id || !payload.name || !payload.email) {
-    showToast("ID, Name, and Email are required.", "err");
+  let validationError = validateStudentPayload(payload, true);
+  if (validationError) {
+    showToast(validationError, "err");
     return;
   }
 
@@ -466,8 +505,9 @@ async function updateStudent() {
     technicalScore: getValue("es-tech") || "0"
   };
 
-  if (!payload.name || !payload.email) {
-    showToast("Name and Email are required.", "err");
+  let validationError = validateStudentPayload(payload, false);
+  if (validationError) {
+    showToast(validationError, "err");
     return;
   }
 
@@ -584,6 +624,21 @@ function renderCompaniesTable(list) {
   tbody.innerHTML = html;
 }
 
+function validateCompanyPayload(payload) {
+  if (!payload.id || !payload.name) {
+    return "Company ID and Name are required.";
+  }
+  let minCgpa = parseFloat(payload.minCgpa);
+  if (isNaN(minCgpa) || minCgpa < 0 || minCgpa > 10) {
+    return "Minimum CGPA must be between 0 and 10.";
+  }
+  let maxBl = parseInt(payload.maxBacklogs);
+  if (isNaN(maxBl) || maxBl < 0) {
+    return "Max Backlogs cannot be negative.";
+  }
+  return null;
+}
+
 async function addCompany() {
   let payload = {
     id: getValue("ac-id").toUpperCase(),
@@ -593,8 +648,9 @@ async function addCompany() {
     branches: getValue("ac-br")
   };
 
-  if (!payload.id || !payload.name) {
-    showToast("Company ID and Name are required.", "err");
+  let validationError = validateCompanyPayload(payload);
+  if (validationError) {
+    showToast(validationError, "err");
     return;
   }
 
@@ -821,17 +877,21 @@ async function evaluateEligibility() {
       "<div class='verdict-reason'>" + escapeHtml(student.name) + " qualifies for " + escapeHtml(company.name) + "</div>" +
       "</div>";
   } else {
-    let reason = "Branch is not in eligible list.";
+    let reasons = [];
     if (!cgpaPass) {
-      reason = "CGPA is below the minimum requirement.";
-    } else if (!backlogPass) {
-      reason = "Too many active backlogs.";
+      reasons.push("CGPA " + formatNumber(sCgpa) + " is below cutoff " + formatNumber(cCgpa));
+    }
+    if (!backlogPass) {
+      reasons.push("Active backlogs (" + sBacklogs + ") exceed limit (" + cBacklogs + ")");
+    }
+    if (!branchPass) {
+      reasons.push("Branch " + student.branch + " is not in allowed list (" + allowedText + ")");
     }
 
     resultHtml +=
       "<div class='verdict-box verdict-fail'>" +
       "Does Not Meet Criteria" +
-      "<div class='verdict-reason'>" + reason + "</div>" +
+      "<div class='verdict-reason'>" + escapeHtml(reasons.join("; ")) + "</div>" +
       "</div>";
   }
 
@@ -859,7 +919,10 @@ async function evaluateEligibility() {
   }
 
   eligibleList.sort(function (a, b) {
-    return b.cgpa - a.cgpa;
+    if (b.cgpa !== a.cgpa) {
+      return b.cgpa - a.cgpa;
+    }
+    return a.backlogs - b.backlogs;
   });
 
   let rowsHtml = "";
@@ -980,25 +1043,53 @@ function getNextSlotNumber() {
   return maxNum + 1;
 }
 
-function toggleSlotPass(slotId) {
+async function toggleSlotPass(slotId) {
+  let targetSlot = null;
   for (let i = 0; i < allSlots.length; i++) {
     if (allSlots[i].slotId === slotId) {
-      allSlots[i].passed = !allSlots[i].passed;
-      if (isDemoMode) {
-        saveDemoData();
+      targetSlot = allSlots[i];
+      break;
+    }
+  }
+  if (!targetSlot) {
+    return;
+  }
+
+  let nextPassed = !targetSlot.passed;
+
+  if (!isDemoMode) {
+    try {
+      let response = await fetch(API_URL + "/slots/" + encodeURIComponent(slotId) + "/result", {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ passed: nextPassed })
+      });
+      let data = await response.json();
+      if (!response.ok) {
+        showToast(data.message || "Could not update interview result.", "err");
+        return;
       }
-      renderSlotsTable();
-      if (allSlots[i].passed) {
-        showToast(allSlots[i].studentName + " marked Passed in Round 1.", "ok");
-      } else {
-        showToast(allSlots[i].studentName + " marked Pending in Round 1.", "info");
-      }
+      targetSlot.passed = nextPassed;
+      showToast(data.message, nextPassed ? "ok" : "info");
+      loadAllData();
+      return;
+    } catch (err) {
+      showToast("Cannot reach server. Make sure Java Main is running on port 8080.", "err");
       return;
     }
   }
+
+  targetSlot.passed = nextPassed;
+  saveDemoData();
+  renderSlotsTable();
+  if (targetSlot.passed) {
+    showToast(targetSlot.studentName + " marked Passed in Round 1.", "ok");
+  } else {
+    showToast(targetSlot.studentName + " marked Pending in Round 1.", "info");
+  }
 }
 
-function autoScheduleSlots() {
+async function autoScheduleSlots() {
   let companyId = getValue("sch-cmp-select");
   let roundName = getValue("sch-round") || "Round 1";
   let driveDate = getValue("sch-date") || new Date().toISOString().split("T")[0];
@@ -1011,6 +1102,30 @@ function autoScheduleSlots() {
   let company = findById(allCompanies, companyId);
   if (!company) {
     showToast("Please add and select a company first.", "err");
+    return;
+  }
+
+  if (!isDemoMode) {
+    try {
+      let response = await fetch(API_URL + "/slots/schedule", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          companyId: company.id,
+          roundName: roundName,
+          date: driveDate
+        })
+      });
+      let data = await response.json();
+      if (response.ok) {
+        showToast(data.message, data.scheduledCount > 0 ? "ok" : "info");
+        loadAllData();
+      } else {
+        showToast(data.message || "Scheduling failed.", "err");
+      }
+    } catch (err) {
+      showToast("Cannot reach server. Make sure Java Main is running on port 8080.", "err");
+    }
     return;
   }
 
@@ -1036,9 +1151,12 @@ function autoScheduleSlots() {
     return;
   }
 
-  // Sort candidates by highest CGPA first (merit priority)
+  // Sort candidates by highest CGPA first (tie-break by fewer backlogs)
   candidates.sort(function (a, b) {
-    return b.cgpa - a.cgpa;
+    if (b.cgpa !== a.cgpa) {
+      return b.cgpa - a.cgpa;
+    }
+    return a.backlogs - b.backlogs;
   });
 
   let assignedCount = 0;
@@ -1255,6 +1373,11 @@ async function importStudentCsv(input) {
       col[headers[i].toLowerCase()] = i;
     }
 
+    if (col["studentid"] === undefined || col["name"] === undefined || col["branch"] === undefined) {
+      showToast("CSV must include studentId, name, and branch columns.", "err");
+      return;
+    }
+
     let added = 0;
     let skipped = 0;
 
@@ -1263,28 +1386,45 @@ async function importStudentCsv(input) {
       if (!line) continue;
 
       let cells = splitCsvRow(line);
-      let id = (cells[col["studentid"]] || "").toUpperCase();
-      let name = cells[col["name"]] || "";
+      let id = (cells[col["studentid"]] || "").trim().toUpperCase();
+      let name = (cells[col["name"]] || "").trim();
+      let branch = (cells[col["branch"]] || "").trim().toUpperCase();
+      let email = col["email"] !== undefined && (cells[col["email"]] || "").trim()
+        ? (cells[col["email"]] || "").trim()
+        : id.toLowerCase() + "@placement.edu";
+      let phone = col["phone"] !== undefined && (cells[col["phone"]] || "").trim()
+        ? (cells[col["phone"]] || "").trim()
+        : "0000000000";
 
-      if (!id || !name || findById(allStudents, id)) {
+      let candidate = {
+        id: id,
+        name: name,
+        email: email,
+        phone: phone,
+        branch: branch,
+        semester: cells[col["semester"]] || "",
+        cgpa: cells[col["cgpa"]] || "",
+        backlogs: cells[col["backlogs"]] || "0",
+        aptitudeScore: col["aptitudescore"] !== undefined && cells[col["aptitudescore"]] !== "" ? cells[col["aptitudescore"]] : "0",
+        technicalScore: col["technicalscore"] !== undefined && cells[col["technicalscore"]] !== "" ? cells[col["technicalscore"]] : "0"
+      };
+
+      if (findById(allStudents, id) || validateStudentPayload(candidate, true) !== null) {
         skipped = skipped + 1;
         continue;
       }
-
-      let email = col["email"] !== undefined ? cells[col["email"]] : id.toLowerCase() + "@placement.edu";
-      let phone = col["phone"] !== undefined ? cells[col["phone"]] : "0000000000";
 
       allStudents.push({
         id: id,
         name: name,
         email: email,
         phone: phone,
-        branch: (cells[col["branch"]] || "CSE").toUpperCase(),
-        semester: parseInt(cells[col["semester"]] || "1"),
-        cgpa: parseFloat(cells[col["cgpa"]] || "0"),
-        backlogs: parseInt(cells[col["backlogs"]] || "0"),
-        aptitudeScore: parseInt(cells[col["aptitudescore"]] || "0"),
-        technicalScore: parseInt(cells[col["technicalscore"]] || "0")
+        branch: branch,
+        semester: parseInt(candidate.semester),
+        cgpa: parseFloat(candidate.cgpa),
+        backlogs: parseInt(candidate.backlogs),
+        aptitudeScore: parseInt(candidate.aptitudeScore),
+        technicalScore: parseInt(candidate.technicalScore)
       });
       added = added + 1;
     }
@@ -1337,6 +1477,11 @@ async function importCompanyCsv(input) {
       col[headers[i].toLowerCase()] = i;
     }
 
+    if (col["companyid"] === undefined || col["companyname"] === undefined) {
+      showToast("CSV must include companyId and companyName columns.", "err");
+      return;
+    }
+
     let added = 0;
     let skipped = 0;
 
@@ -1345,10 +1490,19 @@ async function importCompanyCsv(input) {
       if (!line) continue;
 
       let cells = splitCsvRow(line);
-      let id = (cells[col["companyid"]] || "").toUpperCase();
-      let name = cells[col["companyname"]] || "";
+      let id = (cells[col["companyid"]] || "").trim().toUpperCase();
+      let name = (cells[col["companyname"]] || "").trim();
+      let minCgpaStr = cells[col["mincgpa"]] || "";
+      let maxBlStr = cells[col["maxbacklogs"]] || "0";
 
-      if (!id || !name || findById(allCompanies, id)) {
+      let cmpCheck = {
+        id: id,
+        name: name,
+        minCgpa: minCgpaStr,
+        maxBacklogs: maxBlStr
+      };
+
+      if (findById(allCompanies, id) || validateCompanyPayload(cmpCheck) !== null) {
         skipped = skipped + 1;
         continue;
       }
@@ -1366,8 +1520,8 @@ async function importCompanyCsv(input) {
       allCompanies.push({
         id: id,
         name: name,
-        minCgpa: parseFloat(cells[col["mincgpa"]] || "0"),
-        maxBacklogs: parseInt(cells[col["maxbacklogs"]] || "0"),
+        minCgpa: parseFloat(minCgpaStr),
+        maxBacklogs: parseInt(maxBlStr),
         branches: branchList
       });
       added = added + 1;
