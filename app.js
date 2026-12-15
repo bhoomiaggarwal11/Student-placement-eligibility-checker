@@ -1194,9 +1194,12 @@ async function autoScheduleSlots() {
     return;
   }
 
-  // Sort candidates by highest CGPA first (merit priority)
+  // Sort candidates by highest CGPA first (tie-break by fewer backlogs)
   candidates.sort(function (a, b) {
-    return b.cgpa - a.cgpa;
+    if (b.cgpa !== a.cgpa) {
+      return b.cgpa - a.cgpa;
+    }
+    return a.backlogs - b.backlogs;
   });
 
   let assignedCount = 0;

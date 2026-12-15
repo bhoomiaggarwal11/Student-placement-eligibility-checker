@@ -10,19 +10,16 @@ public class DBConnection {
 
     private static Connection connection = null;
 
-    public static Connection getConnection() {
-        try {
-            if (connection == null || connection.isClosed()) {
-                Class.forName("com.mysql.cj.jdbc.Driver");
-                connection = DriverManager.getConnection(URL, USER, PASSWORD);
-            }
-        } catch (ClassNotFoundException e) {
-            System.out.println("MySQL JDBC Driver not found. Add mysql-connector-j.jar to classpath.");
-            System.exit(1);
-        } catch (SQLException e) {
-            System.out.println("Database connection failed: " + e.getMessage());
-            System.exit(1);
+    public static Connection getConnection() throws SQLException {
+        if (connection != null && !connection.isClosed()) {
+            return connection;
         }
+        try {
+            Class.forName("com.mysql.cj.jdbc.Driver");
+        } catch (ClassNotFoundException e) {
+            throw new SQLException("MySQL JDBC Driver not found. Add mysql-connector-j.jar to classpath.", e);
+        }
+        connection = DriverManager.getConnection(URL, USER, PASSWORD);
         return connection;
     }
 

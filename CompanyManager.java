@@ -157,22 +157,32 @@ public class CompanyManager {
         String sqlCompany = "INSERT INTO companies (company_id, company_name, minimum_cgpa, maximum_backlogs) " +
                             "VALUES (?, ?, ?, ?)";
         String sqlBranch  = "INSERT INTO company_branches (company_id, branch) VALUES (?, ?)";
-        Connection conn = DBConnection.getConnection();
         try {
+            Connection conn = DBConnection.getConnection();
             conn.setAutoCommit(false);
-            try (PreparedStatement ps = conn.prepareStatement(sqlCompany)) {
-                ps.setString(1, normalizedId);
-                ps.setString(2, c.getCompanyName());
-                ps.setDouble(3, c.getMinimumCgpa());
-                ps.setInt(4, c.getMaximumBacklogs());
-                ps.executeUpdate();
-            }
-            for (String branch : c.getEligibleBranches()) {
-                try (PreparedStatement ps = conn.prepareStatement(sqlBranch)) {
+            try {
+                try (PreparedStatement ps = conn.prepareStatement(sqlCompany)) {
                     ps.setString(1, normalizedId);
-                    ps.setString(2, branch.toUpperCase());
+                    ps.setString(2, c.getCompanyName());
+                    ps.setDouble(3, c.getMinimumCgpa());
+                    ps.setInt(4, c.getMaximumBacklogs());
                     ps.executeUpdate();
                 }
+                for (String branch : c.getEligibleBranches()) {
+                    try (PreparedStatement ps = conn.prepareStatement(sqlBranch)) {
+                        ps.setString(1, normalizedId);
+                        ps.setString(2, branch.toUpperCase());
+                        ps.executeUpdate();
+                    }
+                }
+                conn.commit();
+                return true;
+            } catch (SQLException e) {
+                try { conn.rollback(); } catch (SQLException ignored) {}
+                System.out.println("DB Insert Error (company): " + e.getMessage());
+                return false;
+            } finally {
+                try { conn.setAutoCommit(true); } catch (SQLException ignored) {}
             }
             conn.commit();
             return true;
@@ -191,24 +201,35 @@ public class CompanyManager {
         String sqlBranch       = "INSERT INTO company_branches (company_id, branch) VALUES (?, ?)";
         Connection conn = DBConnection.getConnection();
         try {
+            Connection conn = DBConnection.getConnection();
             conn.setAutoCommit(false);
-            try (PreparedStatement ps = conn.prepareStatement(sqlCompany)) {
-                ps.setString(1, c.getCompanyName());
-                ps.setDouble(2, c.getMinimumCgpa());
-                ps.setInt(3, c.getMaximumBacklogs());
-                ps.setString(4, c.getCompanyId().toUpperCase());
-                ps.executeUpdate();
-            }
-            try (PreparedStatement ps = conn.prepareStatement(sqlDeleteBranch)) {
-                ps.setString(1, c.getCompanyId().toUpperCase());
-                ps.executeUpdate();
-            }
-            for (String branch : c.getEligibleBranches()) {
-                try (PreparedStatement ps = conn.prepareStatement(sqlBranch)) {
-                    ps.setString(1, c.getCompanyId().toUpperCase());
-                    ps.setString(2, branch.toUpperCase());
+            try {
+                try (PreparedStatement ps = conn.prepareStatement(sqlCompany)) {
+                    ps.setString(1, c.getCompanyName());
+                    ps.setDouble(2, c.getMinimumCgpa());
+                    ps.setInt(3, c.getMaximumBacklogs());
+                    ps.setString(4, c.getCompanyId().toUpperCase());
                     ps.executeUpdate();
                 }
+                try (PreparedStatement ps = conn.prepareStatement(sqlDeleteBranch)) {
+                    ps.setString(1, c.getCompanyId().toUpperCase());
+                    ps.executeUpdate();
+                }
+                for (String branch : c.getEligibleBranches()) {
+                    try (PreparedStatement ps = conn.prepareStatement(sqlBranch)) {
+                        ps.setString(1, c.getCompanyId().toUpperCase());
+                        ps.setString(2, branch.toUpperCase());
+                        ps.executeUpdate();
+                    }
+                }
+                conn.commit();
+                return true;
+            } catch (SQLException e) {
+                try { conn.rollback(); } catch (SQLException ignored) {}
+                System.out.println("DB Update Error (company): " + e.getMessage());
+                return false;
+            } finally {
+                try { conn.setAutoCommit(true); } catch (SQLException ignored) {}
             }
             conn.commit();
             return true;
@@ -236,27 +257,29 @@ public class CompanyManager {
     public void loadFromDB() {
         String sqlCompanies = "SELECT company_id, company_name, minimum_cgpa, maximum_backlogs FROM companies";
         String sqlBranches  = "SELECT branch FROM company_branches WHERE company_id=?";
-        Connection conn = DBConnection.getConnection();
-        try (PreparedStatement ps = conn.prepareStatement(sqlCompanies);
-             ResultSet rs = ps.executeQuery()) {
-            while (rs.next()) {
-                String id      = rs.getString("company_id");
-                String name    = rs.getString("company_name");
-                double minCgpa = rs.getDouble("minimum_cgpa");
-                int maxBack    = rs.getInt("maximum_backlogs");
+        try {
+            Connection conn = DBConnection.getConnection();
+            try (PreparedStatement ps = conn.prepareStatement(sqlCompanies);
+                 ResultSet rs = ps.executeQuery()) {
+                while (rs.next()) {
+                    String id      = rs.getString("company_id");
+                    String name    = rs.getString("company_name");
+                    double minCgpa = rs.getDouble("minimum_cgpa");
+                    int maxBack    = rs.getInt("maximum_backlogs");
 
-                ArrayList<String> branches = new ArrayList<>();
-                try (PreparedStatement bps = conn.prepareStatement(sqlBranches)) {
-                    bps.setString(1, id);
-                    try (ResultSet brs = bps.executeQuery()) {
-                        while (brs.next()) {
-                            branches.add(brs.getString("branch"));
+                    ArrayList<String> branches = new ArrayList<>();
+                    try (PreparedStatement bps = conn.prepareStatement(sqlBranches)) {
+                        bps.setString(1, id);
+                        try (ResultSet brs = bps.executeQuery()) {
+                            while (brs.next()) {
+                                branches.add(brs.getString("branch"));
+                            }
                         }
                     }
-                }
 
-                Company company = new Company(id, name, minCgpa, maxBack, branches);
-                companyRegistry.put(id.toUpperCase(), company);
+                    Company company = new Company(id, name, minCgpa, maxBack, branches);
+                    companyRegistry.put(id.toUpperCase(), company);
+                }
             }
         } catch (SQLException e) {
             System.out.println("Notice: Could not load companies from database: " + e.getMessage());

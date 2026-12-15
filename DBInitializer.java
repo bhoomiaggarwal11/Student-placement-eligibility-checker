@@ -4,9 +4,10 @@ import java.sql.Statement;
 
 public class DBInitializer {
 
-    public static void initialize() {
-        Connection conn = DBConnection.getConnection();
-        try (Statement stmt = conn.createStatement()) {
+    public static boolean initialize() {
+        try {
+            Connection conn = DBConnection.getConnection();
+            try (Statement stmt = conn.createStatement()) {
 
             stmt.executeUpdate(
                 "CREATE TABLE IF NOT EXISTS students (" +
@@ -29,7 +30,6 @@ public class DBInitializer {
             try {
                 stmt.executeUpdate("ALTER TABLE students ADD COLUMN technical_score INT NOT NULL DEFAULT 0");
             } catch (SQLException ignored) {}
-
 
             stmt.executeUpdate(
                 "CREATE TABLE IF NOT EXISTS companies (" +
@@ -69,9 +69,12 @@ public class DBInitializer {
 
             System.out.println("Database tables verified / created successfully.");
 
+            System.out.println("Database tables verified / created successfully.");
+            return true;
+            }
         } catch (SQLException e) {
-            System.out.println("Failed to initialize database schema: " + e.getMessage());
-            System.exit(1);
+            System.out.println("Database initialization failed: " + e.getMessage());
+            return false;
         }
     }
 }
