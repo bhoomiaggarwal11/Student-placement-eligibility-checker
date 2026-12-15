@@ -189,12 +189,12 @@ function updateDashboard(stats) {
   let totalStu = allStudents.length;
   let totalCmp = allCompanies.length;
   let totalSlots = allSlots.length;
-  let totalEligible = stats.eligibleStudents || 0;
+  let totalEligible = computeLocalStats().eligibleStudents;
 
-  setText("stat-students", stats.totalStudents || 0);
-  setText("stat-companies", stats.totalCompanies || 0);
+  setText("stat-students", totalStu);
+  setText("stat-companies", totalCmp);
   setText("stat-eligible", totalEligible);
-  setText("stat-slots", stats.totalSlots || 0);
+  setText("stat-slots", totalSlots);
 
   if (totalStu === 1) {
     setText("stat-students-sub", "1 candidate enrolled");
@@ -758,24 +758,38 @@ function populateEligibilityDropdowns() {
   }
   cmpSelect.innerHTML = cmpHtml;
 
-  if (oldStu) stuSelect.value = oldStu;
-  if (oldCmp) cmpSelect.value = oldCmp;
+  if (oldStu && findById(allStudents, oldStu)) {
+    stuSelect.value = oldStu;
+  }
+  if (oldCmp && findById(allCompanies, oldCmp)) {
+    cmpSelect.value = oldCmp;
+  }
 
   if (allStudents.length > 0 && allCompanies.length > 0) {
     evaluateEligibility();
+  } else {
+    document.getElementById("elig-result-box").innerHTML = "<p class='muted-text'>Add at least one student and one company to check eligibility.</p>";
+    document.getElementById("elig-tbody").innerHTML = emptyRow(5, "No eligible candidates found.");
+    setText("elig-count-badge", "0 candidates");
   }
 }
 
 function checkStudentEligible(student, company) {
-  let cgpaPass = parseFloat(student.cgpa) >= parseFloat(company.minCgpa);
-  let backlogPass = parseInt(student.backlogs) <= parseInt(company.maxBacklogs);
+  let sCgpa = parseFloat(student.cgpa) || 0;
+  let cCgpa = parseFloat(company.minCgpa) || 0;
+  let sBacklogs = parseInt(student.backlogs) || 0;
+  let cBacklogs = parseInt(company.maxBacklogs) || 0;
+
+  let cgpaPass = sCgpa >= cCgpa;
+  let backlogPass = sBacklogs <= cBacklogs;
   let branchPass = false;
 
   if (!company.branches || company.branches.length === 0) {
     branchPass = true;
   } else {
+    let stuBranch = String(student.branch || "").trim().toUpperCase();
     for (let i = 0; i < company.branches.length; i++) {
-      if (company.branches[i] === student.branch) {
+      if (String(company.branches[i]).trim().toUpperCase() === stuBranch) {
         branchPass = true;
         break;
       }
@@ -796,15 +810,21 @@ async function evaluateEligibility() {
     return;
   }
 
-  let cgpaPass = parseFloat(student.cgpa) >= parseFloat(company.minCgpa);
-  let backlogPass = parseInt(student.backlogs) <= parseInt(company.maxBacklogs);
+  let sCgpa = parseFloat(student.cgpa) || 0;
+  let cCgpa = parseFloat(company.minCgpa) || 0;
+  let sBacklogs = parseInt(student.backlogs) || 0;
+  let cBacklogs = parseInt(company.maxBacklogs) || 0;
+
+  let cgpaPass = sCgpa >= cCgpa;
+  let backlogPass = sBacklogs <= cBacklogs;
   let branchPass = false;
 
   if (!company.branches || company.branches.length === 0) {
     branchPass = true;
   } else {
+    let stuBranch = String(student.branch || "").trim().toUpperCase();
     for (let i = 0; i < company.branches.length; i++) {
-      if (company.branches[i] === student.branch) {
+      if (String(company.branches[i]).trim().toUpperCase() === stuBranch) {
         branchPass = true;
         break;
       }
