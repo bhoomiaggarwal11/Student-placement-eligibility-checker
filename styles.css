@@ -570,6 +570,17 @@ tbody tr:last-child td {
   gap: 14px;
 }
 
+.schedule-form {
+  display: grid;
+  grid-template-columns: 1.4fr 1.2fr 1fr auto;
+  gap: 14px;
+  align-items: end;
+}
+
+.schedule-form .form-group {
+  margin-bottom: 0;
+}
+
 .form-group {
   display: flex;
   flex-direction: column;
@@ -758,7 +769,8 @@ tbody tr:last-child td {
   .stats-grid,
   .kpi-grid,
   .two-col,
-  .form-grid {
+  .form-grid,
+  .schedule-form {
     grid-template-columns: 1fr;
   }
   .form-group.full-width {

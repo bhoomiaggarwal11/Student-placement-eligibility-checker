@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>PlacementHub - Student Placement Dashboard</title>
-  <link rel="stylesheet" href="styles.css?v=4" />
+  <link rel="stylesheet" href="styles.css?v=5" />
 </head>
 <body>
 
@@ -346,6 +346,28 @@
             </div>
           </div>
 
+          <div class="card card-pad">
+            <h2 class="section-subtitle">Auto-Schedule Interview Slots</h2>
+            <div class="schedule-form">
+              <div class="form-group">
+                <label for="sch-cmp-select">Company</label>
+                <select id="sch-cmp-select" class="input"></select>
+              </div>
+              <div class="form-group">
+                <label for="sch-round">Round Name</label>
+                <input id="sch-round" class="input" value="Technical Round 1" placeholder="e.g. Technical Round 1" />
+              </div>
+              <div class="form-group">
+                <label for="sch-date">Drive Date</label>
+                <input id="sch-date" class="input" type="date" />
+              </div>
+              <div class="form-group">
+                <label>&nbsp;</label>
+                <button class="btn btn-primary" onclick="autoScheduleSlots()">Auto-Schedule</button>
+              </div>
+            </div>
+          </div>
+
           <div class="card">
             <div class="card-header">
               <div>
@@ -554,6 +576,6 @@
   <!-- Toast Notification Container -->
   <div id="toast-box" class="toast-box"></div>
 
-  <script src="app.js?v=4"></script>
+  <script src="app.js?v=5"></script>
 </body>
 </html>

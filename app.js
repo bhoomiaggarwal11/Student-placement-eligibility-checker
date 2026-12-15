@@ -719,6 +719,20 @@ function populateEligibilityDropdowns() {
   }
   cmpSelect.innerHTML = cmpHtml;
 
+  let schCmpSelect = document.getElementById("sch-cmp-select");
+  if (schCmpSelect) {
+    let oldSchCmp = schCmpSelect.value;
+    schCmpSelect.innerHTML = cmpHtml;
+    if (oldSchCmp && findById(allCompanies, oldSchCmp)) {
+      schCmpSelect.value = oldSchCmp;
+    }
+  }
+
+  let schDateInput = document.getElementById("sch-date");
+  if (schDateInput && !schDateInput.value) {
+    schDateInput.value = new Date().toISOString().split("T")[0];
+  }
+
   if (oldStu && findById(allStudents, oldStu)) {
     stuSelect.value = oldStu;
   }
@@ -878,6 +892,132 @@ function buildCriteriaRow(label, detail, passed) {
 // ==========================================
 // 7. INTERVIEW SCHEDULER
 // ==========================================
+const INTERVIEW_VENUES = [
+  "Interview Room A",
+  "Interview Room B",
+  "Placement Boardroom C",
+  "Conference Lab 1"
+];
+
+const INTERVIEW_TIMINGS = [
+  "09:30 AM - 10:30 AM",
+  "10:45 AM - 11:45 AM",
+  "12:00 PM - 01:00 PM",
+  "02:00 PM - 03:00 PM",
+  "03:15 PM - 04:15 PM",
+  "04:30 PM - 05:30 PM"
+];
+
+function hasSlotClash(room, timeSlot, date, studentId) {
+  for (let i = 0; i < allSlots.length; i++) {
+    let existing = allSlots[i];
+    if (existing.date === date && existing.timeSlot === timeSlot) {
+      if (existing.room === room) {
+        return true;
+      }
+      if (existing.studentId === studentId) {
+        return true;
+      }
+    }
+  }
+  return false;
+}
+
+function alreadyScheduledForDrive(studentId, companyName, roundName) {
+  for (let i = 0; i < allSlots.length; i++) {
+    let s = allSlots[i];
+    if (s.studentId === studentId && s.companyName === companyName && s.roundName === roundName) {
+      return true;
+    }
+  }
+  return false;
+}
+
+function autoScheduleSlots() {
+  let companyId = getValue("sch-cmp-select");
+  let roundName = getValue("sch-round") || "Technical Round 1";
+  let driveDate = getValue("sch-date") || new Date().toISOString().split("T")[0];
+
+  let company = findById(allCompanies, companyId);
+  if (!company) {
+    showToast("Please add and select a company first.", "err");
+    return;
+  }
+
+  // Find all eligible students for the selected company
+  let eligible = [];
+  for (let i = 0; i < allStudents.length; i++) {
+    if (checkStudentEligible(allStudents[i], company)) {
+      eligible.push(allStudents[i]);
+    }
+  }
+
+  if (eligible.length === 0) {
+    showToast("No eligible students found for " + company.name + ".", "err");
+    return;
+  }
+
+  // Sort eligible candidates by highest CGPA first (merit priority)
+  eligible.sort(function (a, b) {
+    return b.cgpa - a.cgpa;
+  });
+
+  let assignedCount = 0;
+  let venueIndex = 0;
+  let timingIndex = 0;
+  let totalCombinations = INTERVIEW_VENUES.length * INTERVIEW_TIMINGS.length;
+
+  for (let i = 0; i < eligible.length; i++) {
+    let student = eligible[i];
+    if (alreadyScheduledForDrive(student.id, company.name, roundName)) {
+      continue;
+    }
+
+    let slotFound = false;
+    let checked = 0;
+
+    while (!slotFound && checked < totalCombinations) {
+      let room = INTERVIEW_VENUES[venueIndex];
+      let time = INTERVIEW_TIMINGS[timingIndex];
+
+      if (!hasSlotClash(room, time, driveDate, student.id)) {
+        let newSlot = {
+          slotId: "SLOT-" + (allSlots.length + 1),
+          studentId: student.id,
+          studentName: student.name,
+          companyName: company.name,
+          roundName: roundName,
+          room: room,
+          timeSlot: time,
+          date: driveDate
+        };
+        allSlots.push(newSlot);
+        assignedCount = assignedCount + 1;
+        slotFound = true;
+      }
+
+      venueIndex = venueIndex + 1;
+      if (venueIndex >= INTERVIEW_VENUES.length) {
+        venueIndex = 0;
+        timingIndex = (timingIndex + 1) % INTERVIEW_TIMINGS.length;
+      }
+      checked = checked + 1;
+    }
+  }
+
+  if (assignedCount === 0) {
+    showToast("All eligible candidates already have slots (or no free slots left).", "info");
+    return;
+  }
+
+  if (isDemoMode) {
+    saveDemoData();
+  }
+
+  showToast("Scheduled " + assignedCount + " clash-free slot(s) for " + company.name + ".", "ok");
+  updateDashboard(computeLocalStats());
+}
+
 function renderSlotsTable() {
   let count = allSlots.length;
   setText("kpi-slots", count);
