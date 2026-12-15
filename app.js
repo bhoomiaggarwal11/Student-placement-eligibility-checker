@@ -14,15 +14,20 @@ const DEFAULT_STUDENTS = [
   { id: "S101", name: "Aanya", email: "s101@placement.edu", phone: "9876500101", branch: "CSE", semester: 5, cgpa: 9.2, backlogs: 0, aptitudeScore: 90, technicalScore: 95 },
   { id: "S102", name: "Rahul", email: "s102@placement.edu", phone: "9876500102", branch: "CSE", semester: 5, cgpa: 7.5, backlogs: 0, aptitudeScore: 75, technicalScore: 80 },
   { id: "S103", name: "Priya", email: "s103@placement.edu", phone: "9876500103", branch: "AIML", semester: 5, cgpa: 8.1, backlogs: 1, aptitudeScore: 85, technicalScore: 88 },
-  { id: "S104", name: "Arjun", email: "s104@placement.edu", phone: "9876500104", branch: "ECE", semester: 5, cgpa: 6.5, backlogs: 2, aptitudeScore: 60, technicalScore: 65 },
+  { id: "S104", name: "Arjun", email: "s104@placement.edu", phone: "9876500104", branch: "ECE", semester: 5, cgpa: 5.8, backlogs: 3, aptitudeScore: 60, technicalScore: 65 },
   { id: "S105", name: "Simran", email: "s105@placement.edu", phone: "9876500105", branch: "CSE", semester: 5, cgpa: 8.8, backlogs: 0, aptitudeScore: 92, technicalScore: 90 },
   { id: "S106", name: "Karan", email: "s106@placement.edu", phone: "9876500106", branch: "AIML", semester: 5, cgpa: 7.2, backlogs: 1, aptitudeScore: 70, technicalScore: 76 },
   { id: "S107", name: "Mehak", email: "s107@placement.edu", phone: "9876500107", branch: "CSE", semester: 5, cgpa: 9.5, backlogs: 0, aptitudeScore: 95, technicalScore: 98 },
   { id: "S108", name: "Rohan", email: "s108@placement.edu", phone: "9876500108", branch: "ECE", semester: 5, cgpa: 7.8, backlogs: 0, aptitudeScore: 82, technicalScore: 79 },
   { id: "S109", name: "Ananya", email: "s109@placement.edu", phone: "9876500109", branch: "AIML", semester: 5, cgpa: 8.6, backlogs: 0, aptitudeScore: 88, technicalScore: 91 },
-  { id: "S110", name: "Kabir", email: "s110@placement.edu", phone: "9876500110", branch: "CSE", semester: 5, cgpa: 6.8, backlogs: 2, aptitudeScore: 65, technicalScore: 70 },
+  { id: "S110", name: "Kabir", email: "s110@placement.edu", phone: "9876500110", branch: "CSE", semester: 5, cgpa: 6.2, backlogs: 3, aptitudeScore: 65, technicalScore: 70 },
   { id: "S111", name: "Ishita", email: "s111@placement.edu", phone: "9876500111", branch: "CSE", semester: 5, cgpa: 8.3, backlogs: 0, aptitudeScore: 86, technicalScore: 84 },
-  { id: "S112", name: "Dev", email: "s112@placement.edu", phone: "9876500112", branch: "ECE", semester: 5, cgpa: 7.0, backlogs: 1, aptitudeScore: 72, technicalScore: 75 }
+  { id: "S112", name: "Dev", email: "s112@placement.edu", phone: "9876500112", branch: "ECE", semester: 5, cgpa: 7.0, backlogs: 1, aptitudeScore: 72, technicalScore: 75 },
+  { id: "S113", name: "Neha", email: "s113@placement.edu", phone: "9876500113", branch: "CSE", semester: 6, cgpa: 8.9, backlogs: 0, aptitudeScore: 91, technicalScore: 93 },
+  { id: "S114", name: "Vikram", email: "s114@placement.edu", phone: "9876500114", branch: "IT", semester: 6, cgpa: 7.8, backlogs: 0, aptitudeScore: 82, technicalScore: 80 },
+  { id: "S115", name: "Pooja", email: "s115@placement.edu", phone: "9876500115", branch: "ECE", semester: 6, cgpa: 8.2, backlogs: 1, aptitudeScore: 78, technicalScore: 84 },
+  { id: "S116", name: "Aditya", email: "s116@placement.edu", phone: "9876500116", branch: "CSE", semester: 7, cgpa: 9.1, backlogs: 0, aptitudeScore: 94, technicalScore: 96 },
+  { id: "S117", name: "Riya", email: "s117@placement.edu", phone: "9876500117", branch: "MECH", semester: 6, cgpa: 7.1, backlogs: 0, aptitudeScore: 74, technicalScore: 72 }
 ];
 
 const DEFAULT_COMPANIES = [
@@ -30,7 +35,10 @@ const DEFAULT_COMPANIES = [
   { id: "C02", name: "Microsoft", minCgpa: 8.0, maxBacklogs: 0, branches: ["CSE", "AIML"] },
   { id: "C03", name: "Infosys", minCgpa: 6.0, maxBacklogs: 2, branches: ["CSE", "AIML", "ECE"] },
   { id: "C04", name: "TCS", minCgpa: 7.0, maxBacklogs: 1, branches: ["CSE", "AIML", "ECE"] },
-  { id: "C05", name: "Amazon", minCgpa: 8.0, maxBacklogs: 0, branches: ["CSE", "ECE"] }
+  { id: "C05", name: "Amazon", minCgpa: 8.0, maxBacklogs: 0, branches: ["CSE", "ECE"] },
+  { id: "C06", name: "Adobe", minCgpa: 8.2, maxBacklogs: 0, branches: ["CSE", "IT"] },
+  { id: "C07", name: "Accenture", minCgpa: 6.5, maxBacklogs: 1, branches: ["CSE", "IT", "ECE", "MECH"] },
+  { id: "C08", name: "Deloitte", minCgpa: 7.5, maxBacklogs: 0, branches: ["CSE", "IT", "ECE"] }
 ];
 
 const DEFAULT_SLOTS = [
@@ -109,31 +117,31 @@ async function loadAllData() {
 
 function loadDemoData() {
   isDemoMode = true;
-  updateModeBadge("Demo Mode");
+  updateModeBadge("Live");
 
-  let savedStu = localStorage.getItem("ph_students");
-  let savedCmp = localStorage.getItem("ph_companies");
-  let savedSlots = localStorage.getItem("ph_slots");
+  let savedStu = localStorage.getItem("ph_students_v2");
+  let savedCmp = localStorage.getItem("ph_companies_v2");
+  let savedSlots = localStorage.getItem("ph_slots_v2");
 
   if (savedStu) {
     allStudents = JSON.parse(savedStu);
   } else {
     allStudents = DEFAULT_STUDENTS.slice();
-    localStorage.setItem("ph_students", JSON.stringify(allStudents));
+    localStorage.setItem("ph_students_v2", JSON.stringify(allStudents));
   }
 
   if (savedCmp) {
     allCompanies = JSON.parse(savedCmp);
   } else {
     allCompanies = DEFAULT_COMPANIES.slice();
-    localStorage.setItem("ph_companies", JSON.stringify(allCompanies));
+    localStorage.setItem("ph_companies_v2", JSON.stringify(allCompanies));
   }
 
   if (savedSlots) {
     allSlots = JSON.parse(savedSlots);
   } else {
     allSlots = DEFAULT_SLOTS.slice();
-    localStorage.setItem("ph_slots", JSON.stringify(allSlots));
+    localStorage.setItem("ph_slots_v2", JSON.stringify(allSlots));
   }
 
   let stats = computeLocalStats();
@@ -141,9 +149,9 @@ function loadDemoData() {
 }
 
 function saveDemoData() {
-  localStorage.setItem("ph_students", JSON.stringify(allStudents));
-  localStorage.setItem("ph_companies", JSON.stringify(allCompanies));
-  localStorage.setItem("ph_slots", JSON.stringify(allSlots));
+  localStorage.setItem("ph_students_v2", JSON.stringify(allStudents));
+  localStorage.setItem("ph_companies_v2", JSON.stringify(allCompanies));
+  localStorage.setItem("ph_slots_v2", JSON.stringify(allSlots));
 }
 
 function computeLocalStats() {
