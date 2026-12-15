@@ -1,6 +1,0 @@
-studentId,name,email,phone,branch,semester,cgpa,backlogs,aptitudeScore,technicalScore
-S113,Neha Sharma,neha.sharma@college.edu,9876543210,CSE,6,8.90,0,91,93
-S114,Vikram Verma,vikram.verma@college.edu,9876543211,IT,6,7.85,0,82,80
-S115,Pooja Mehta,pooja.mehta@college.edu,9876543212,ECE,6,8.20,1,78,84
-S116,Aditya Nair,aditya.nair@college.edu,9876543213,CSE,7,9.10,0,94,96
-S117,Riya Kapoor,riya.kapoor@college.edu,9876543214,MECH,6,7.10,0,74,72

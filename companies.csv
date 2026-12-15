@@ -1,4 +1,9 @@
 companyId,companyName,minCGPA,maxBacklogs,eligibleBranches
-C06,Adobe,8.20,0,"CSE,IT"
-C07,Accenture,6.50,1,"CSE,IT,ECE,MECH"
-C08,Deloitte,7.50,0,"CSE,IT,ECE"
+C01,Google,8.5,0,"CSE,AIML"
+C02,Microsoft,8.0,0,"CSE,AIML"
+C03,Infosys,6.0,2,"CSE,AIML,ECE"
+C04,TCS,7.0,1,"CSE,AIML,ECE"
+C05,Amazon,8.0,0,"CSE,ECE"
+C06,Adobe,8.2,0,"CSE,IT"
+C07,Accenture,6.5,1,"CSE,IT,ECE,MECH"
+C08,Deloitte,7.5,0,"CSE,IT,ECE"
