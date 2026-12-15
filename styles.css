@@ -259,7 +259,7 @@ body {
 ========================================== */
 .stats-grid {
   display: grid;
-  grid-template-columns: repeat(4, 1fr);
+  grid-template-columns: repeat(5, 1fr);
   gap: 16px;
   margin-bottom: 22px;
 }
@@ -322,6 +322,10 @@ body {
 
 .fill-green {
   background-color: var(--green);
+}
+
+.fill-red {
+  background-color: var(--red);
 }
 
 .fill-navy {
@@ -584,6 +588,17 @@ tbody tr:last-child td {
   margin-bottom: 0;
 }
 
+.filter-bar {
+  display: grid;
+  grid-template-columns: 1.4fr 1fr 1fr 1.1fr auto;
+  gap: 12px;
+  align-items: end;
+}
+
+.filter-bar .form-group {
+  margin-bottom: 0;
+}
+
 .form-group {
   display: flex;
   flex-direction: column;
@@ -775,7 +790,8 @@ tbody tr:last-child td {
   .kpi-grid,
   .two-col,
   .form-grid,
-  .schedule-form {
+  .schedule-form,
+  .filter-bar {
     grid-template-columns: 1fr;
   }
   .form-group.full-width {

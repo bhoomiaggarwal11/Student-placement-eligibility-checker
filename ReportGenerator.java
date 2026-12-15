@@ -1,9 +1,12 @@
 import java.io.BufferedReader;
 import java.io.BufferedWriter;
 import java.io.File;
-import java.io.FileReader;
-import java.io.FileWriter;
+import java.io.FileInputStream;
+import java.io.FileOutputStream;
 import java.io.IOException;
+import java.io.InputStreamReader;
+import java.io.OutputStreamWriter;
+import java.nio.charset.StandardCharsets;
 import java.text.SimpleDateFormat;
 import java.util.ArrayList;
 import java.util.Date;
@@ -24,19 +27,45 @@ public class ReportGenerator {
         }
     }
 
+    public static String escapeCsv(String value) {
+        if (value == null) {
+            return "";
+        }
+        boolean needsQuotes = value.contains(",") || value.contains("\"")
+                || value.contains("\n") || value.contains("\r");
+        if (!needsQuotes) {
+            return value;
+        }
+        return "\"" + value.replace("\"", "\"\"") + "\"";
+    }
+
+    private static ArrayList<Student> sortStudentsByRank(ArrayList<Student> studentList) {
+        ArrayList<Student> sorted = studentList != null ? new ArrayList<>(studentList) : new ArrayList<>();
+        sorted.sort((s1, s2) -> {
+            int cmp = Double.compare(s2.getCgpa(), s1.getCgpa());
+            if (cmp != 0) return cmp;
+            return Integer.compare(s1.getBacklogs(), s2.getBacklogs());
+        });
+        return sorted;
+    }
+
     public static void exportStudentReport(ArrayList<Student> studentList, String format) {
         ensureOutputDirectory();
         String extension = format != null && format.equalsIgnoreCase("csv") ? "csv" : "txt";
         String targetPath = REPORTS_DIR + "/students_audit_" + getTimestamp() + "." + extension;
+        ArrayList<Student> sorted = sortStudentsByRank(studentList);
 
-        try (BufferedWriter bw = new BufferedWriter(new FileWriter(targetPath))) {
+        try (BufferedWriter bw = new BufferedWriter(
+                new OutputStreamWriter(new FileOutputStream(targetPath), StandardCharsets.UTF_8))) {
             if ("csv".equalsIgnoreCase(extension)) {
-                bw.write("StudentID,FullName,Email,Phone,Discipline,Semester,CGPA,ActiveBacklogs");
+                bw.write("Rank,StudentID,FullName,Email,Phone,Discipline,Semester,CGPA,ActiveBacklogs");
                 bw.newLine();
-                for (Student s : studentList) {
-                    bw.write(String.format("%s,%s,%s,%s,%s,%d,%.2f,%d",
-                            s.getStudentId(), s.getName(), s.getEmail(), s.getPhone(),
-                            s.getBranch(), s.getSemester(), s.getCgpa(), s.getBacklogs()));
+                int rank = 1;
+                for (Student s : sorted) {
+                    bw.write(String.format("%d,%s,%s,%s,%s,%s,%d,%.2f,%d",
+                            rank++, escapeCsv(s.getStudentId()), escapeCsv(s.getName()),
+                            escapeCsv(s.getEmail()), escapeCsv(s.getPhone()),
+                            escapeCsv(s.getBranch()), s.getSemester(), s.getCgpa(), s.getBacklogs()));
                     bw.newLine();
                 }
             } else {
@@ -44,12 +73,13 @@ public class ReportGenerator {
                 bw.write("                STUDENT ACADEMIC & PLACEMENT AUDIT REPORT               \n");
                 bw.write("Generated On: " + new Date() + "\n");
                 bw.write("========================================================================\n\n");
-                for (Student s : studentList) {
-                    bw.write(String.format("ID: %-8s | Name: %-20s | Branch: %-6s | CGPA: %-4.2f | Backlogs: %d\n",
-                            s.getStudentId(), s.getName(), s.getBranch(), s.getCgpa(), s.getBacklogs()));
+                int rank = 1;
+                for (Student s : sorted) {
+                    bw.write(String.format("Rank #%-3d | ID: %-8s | Name: %-20s | Branch: %-6s | CGPA: %-4.2f | Backlogs: %d\n",
+                            rank++, s.getStudentId(), s.getName(), s.getBranch(), s.getCgpa(), s.getBacklogs()));
                 }
                 bw.write("\n------------------------------------------------------------------------\n");
-                bw.write("Total Registered Cohort: " + studentList.size() + "\n");
+                bw.write("Total Registered Cohort: " + sorted.size() + "\n");
             }
             System.out.println("Audit Report generated: " + targetPath);
         } catch (IOException e) {
@@ -63,16 +93,50 @@ public class ReportGenerator {
         String extension = format != null && format.equalsIgnoreCase("csv") ? "csv" : "txt";
         String targetPath = REPORTS_DIR + "/company_eligibility_matrix_" + getTimestamp() + "." + extension;
 
-        try (BufferedWriter bw = new BufferedWriter(new FileWriter(targetPath))) {
+        ArrayList<Company> companies = companyList != null ? companyList : new ArrayList<>();
+        ArrayList<Student> sortedStudents = sortStudentsByRank(studentList);
+
+        int overallEligible = 0;
+        for (Student s : sortedStudents) {
+            for (Company c : companies) {
+                if (EligibilityChecker.isEligible(s, c)) {
+                    overallEligible++;
+                    break;
+                }
+            }
+        }
+        int overallIneligible = sortedStudents.size() - overallEligible;
+
+        try (BufferedWriter bw = new BufferedWriter(
+                new OutputStreamWriter(new FileOutputStream(targetPath), StandardCharsets.UTF_8))) {
             if ("csv".equalsIgnoreCase(extension)) {
-                bw.write("CompanyID,CompanyName,StudentID,CandidateName,Branch,CGPA,Backlogs,Status");
+                bw.write("Section,CompanyID,CompanyName,StudentID,CandidateName,Branch,CGPA,Backlogs,EligibleCount,IneligibleCount,Status");
                 bw.newLine();
-                for (Company c : companyList) {
-                    for (Student s : studentList) {
+                bw.write(String.format("SUMMARY,-,-,-,-,-,-,-,%d,%d,TotalStudents=%d;TotalCompanies=%d",
+                        overallEligible, overallIneligible, sortedStudents.size(), companies.size()));
+                bw.newLine();
+
+                for (Company c : companies) {
+                    int eligibleCount = 0;
+                    for (Student s : sortedStudents) {
                         if (EligibilityChecker.isEligible(s, c)) {
-                            bw.write(String.format("%s,%s,%s,%s,%s,%.2f,%d,ELIGIBLE",
-                                    c.getCompanyId(), c.getCompanyName(), s.getStudentId(),
-                                    s.getName(), s.getBranch(), s.getCgpa(), s.getBacklogs()));
+                            eligibleCount++;
+                        }
+                    }
+                    int ineligibleCount = sortedStudents.size() - eligibleCount;
+
+                    bw.write(String.format("COMPANY_STATS,%s,%s,-,-,-,-,-,%d,%d,MinCGPA=%.2f",
+                            escapeCsv(c.getCompanyId()), escapeCsv(c.getCompanyName()),
+                            eligibleCount, ineligibleCount, c.getMinimumCgpa()));
+                    bw.newLine();
+
+                    for (Student s : sortedStudents) {
+                        if (EligibilityChecker.isEligible(s, c)) {
+                            bw.write(String.format("ELIGIBLE_LIST,%s,%s,%s,%s,%s,%.2f,%d,%d,%d,ELIGIBLE",
+                                    escapeCsv(c.getCompanyId()), escapeCsv(c.getCompanyName()),
+                                    escapeCsv(s.getStudentId()), escapeCsv(s.getName()),
+                                    escapeCsv(s.getBranch()), s.getCgpa(), s.getBacklogs(),
+                                    eligibleCount, ineligibleCount));
                             bw.newLine();
                         }
                     }
@@ -82,8 +146,11 @@ public class ReportGenerator {
                 bw.write("             COMPANY-SPECIFIC CANDIDATE ELIGIBILITY MATRIX              \n");
                 bw.write("Generated On: " + new Date() + "\n");
                 bw.write("========================================================================\n");
+                bw.write(String.format("Overall Placement Statistics -> Total Students: %d | Companies: %d | Eligible: %d | Ineligible: %d\n",
+                        sortedStudents.size(), companies.size(), overallEligible, overallIneligible));
+                bw.write("========================================================================\n");
 
-                for (Company c : companyList) {
+                for (Company c : companies) {
                     bw.write("\nRECRUITER: " + c.getCompanyName() + " (" + c.getCompanyId() + ")\n");
                     bw.write(String.format("Benchmark -> Min CGPA: %.2f | Max Backlogs: %d | Branches: %s\n",
                             c.getMinimumCgpa(), c.getMaximumBacklogs(),
@@ -91,14 +158,15 @@ public class ReportGenerator {
                     bw.write("------------------------------------------------------------------------\n");
 
                     int count = 0;
-                    for (Student s : studentList) {
+                    for (Student s : sortedStudents) {
                         if (EligibilityChecker.isEligible(s, c)) {
                             bw.write(String.format("  [%s] %-20s (%-5s) | CGPA: %-4.2f | Backlogs: %d\n",
                                     s.getStudentId(), s.getName(), s.getBranch(), s.getCgpa(), s.getBacklogs()));
                             count++;
                         }
                     }
-                    bw.write("  -> Total Qualified Candidates: " + count + "\n");
+                    int ineligCount = sortedStudents.size() - count;
+                    bw.write("  -> Eligible: " + count + " | Ineligible: " + ineligCount + "\n");
                 }
             }
             System.out.println("Eligibility Matrix generated: " + targetPath);
@@ -116,7 +184,8 @@ public class ReportGenerator {
 
         try {
             StringBuilder content = new StringBuilder();
-            try (BufferedReader reader = new BufferedReader(new FileReader(htmlFile))) {
+            try (BufferedReader reader = new BufferedReader(
+                    new InputStreamReader(new FileInputStream(htmlFile), StandardCharsets.UTF_8))) {
                 String line;
                 while ((line = reader.readLine()) != null) {
                     content.append(line).append("\n");
@@ -124,48 +193,17 @@ public class ReportGenerator {
             }
 
             String html = content.toString();
+            html = html.replaceAll("(?s)const students = \\[.*?\\];",
+                    java.util.regex.Matcher.quoteReplacement("const students = " + JsonUtil.studentsToJson(studentList) + ";"));
+            html = html.replaceAll("(?s)const companies = \\[.*?\\];",
+                    java.util.regex.Matcher.quoteReplacement("const companies = " + JsonUtil.companiesToJson(companyList) + ";"));
 
-            StringBuilder stuJson = new StringBuilder();
-            stuJson.append("const students = [\n");
-            for (int i = 0; i < studentList.size(); i++) {
-                Student s = studentList.get(i);
-                stuJson.append(String.format(
-                        "            { id: \"%s\", name: \"%s\", email: \"%s\", phone: \"%s\", branch: \"%s\", semester: %d, cgpa: %.2f, backlogs: %d }%s\n",
-                        s.getStudentId(), s.getName(), s.getEmail(), s.getPhone(), s.getBranch(),
-                        s.getSemester(), s.getCgpa(), s.getBacklogs(),
-                        (i < studentList.size() - 1 ? "," : "")
-                ));
-            }
-            stuJson.append("        ];");
-
-            StringBuilder compJson = new StringBuilder();
-            compJson.append("const companies = [\n");
-            for (int i = 0; i < companyList.size(); i++) {
-                Company c = companyList.get(i);
-                StringBuilder branchArr = new StringBuilder("[");
-                for (int b = 0; b < c.getEligibleBranches().size(); b++) {
-                    branchArr.append("\"").append(c.getEligibleBranches().get(b)).append("\"");
-                    if (b < c.getEligibleBranches().size() - 1) branchArr.append(", ");
-                }
-                branchArr.append("]");
-
-                compJson.append(String.format(
-                        "            { id: \"%s\", name: \"%s\", minCgpa: %.2f, maxBacklogs: %d, branches: %s }%s\n",
-                        c.getCompanyId(), c.getCompanyName(), c.getMinimumCgpa(), c.getMaximumBacklogs(),
-                        branchArr.toString(), (i < companyList.size() - 1 ? "," : "")
-                ));
-            }
-            compJson.append("        ];");
-
-            html = html.replaceAll("(?s)const students = \\[.*?\\];", java.util.regex.Matcher.quoteReplacement(stuJson.toString()));
-            html = html.replaceAll("(?s)const companies = \\[.*?\\];", java.util.regex.Matcher.quoteReplacement(compJson.toString()));
-
-            try (BufferedWriter writer = new BufferedWriter(new FileWriter(htmlFile))) {
+            try (BufferedWriter writer = new BufferedWriter(
+                    new OutputStreamWriter(new FileOutputStream(htmlFile), StandardCharsets.UTF_8))) {
                 writer.write(html);
             }
 
             System.out.println(">> Web Dashboard synchronized with live database! (" + studentList.size() + " students, " + companyList.size() + " companies).");
-            System.out.println(">> Open " + DASHBOARD_FILE + " in any web browser to view updated records.");
             return true;
         } catch (Exception e) {
             System.out.println("Failed to synchronize web dashboard: " + e.getMessage());

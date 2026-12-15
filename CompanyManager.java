@@ -9,20 +9,31 @@ import java.util.Map;
 public class CompanyManager {
 
     private final Map<String, Company> companyRegistry;
+    private final boolean dbEnabled;
 
     public CompanyManager() {
+        this(true);
+    }
+
+    public CompanyManager(boolean dbEnabled) {
         this.companyRegistry = new LinkedHashMap<>();
-        loadFromDB();
+        this.dbEnabled = dbEnabled;
+        if (dbEnabled) {
+            loadFromDB();
+        }
     }
 
     private void validateCompanyCriteria(Company company) throws ValidationException {
+        if (company == null) {
+            throw new ValidationException("company", "Company record cannot be null.");
+        }
         if (company.getCompanyId() == null || company.getCompanyId().trim().isEmpty()) {
             throw new ValidationException("companyId", "Company ID cannot be blank.");
         }
         if (company.getCompanyName() == null || company.getCompanyName().trim().isEmpty()) {
             throw new ValidationException("companyName", "Company name is required.");
         }
-        if (company.getMinimumCgpa() < 0.0 || company.getMinimumCgpa() > 10.0) {
+        if (!(company.getMinimumCgpa() >= 0.0 && company.getMinimumCgpa() <= 10.0)) {
             throw new ValidationException("minCgpa", "Minimum CGPA criteria must be between 0.0 and 10.0.");
         }
         if (company.getMaximumBacklogs() < 0) {
@@ -31,21 +42,36 @@ public class CompanyManager {
     }
 
     public boolean addCompany(Company company) {
+        return addCompanyWithStatus(company) == null;
+    }
+
+    public String addCompanyWithStatus(Company company) {
         try {
             validateCompanyCriteria(company);
             String normalizedId = company.getCompanyId().trim().toUpperCase();
+            company.setCompanyId(normalizedId);
+            company.setCompanyName(company.getCompanyName().trim());
+            if (company.getEligibleBranches() == null) {
+                company.setEligibleBranches(new ArrayList<>());
+            }
 
             if (companyRegistry.containsKey(normalizedId)) {
                 throw new DuplicateRecordException("Company", normalizedId);
             }
 
-            insertIntoDB(company, normalizedId);
+            if (dbEnabled && !insertIntoDB(company, normalizedId)) {
+                return "DB_ERROR: Failed to save company to database.";
+            }
+
             companyRegistry.put(normalizedId, company);
             System.out.println("Success: Company registered [" + normalizedId + " - " + company.getCompanyName() + "].");
-            return true;
-        } catch (DuplicateRecordException | ValidationException e) {
+            return null;
+        } catch (DuplicateRecordException e) {
             System.out.println("Registration Rejected: " + e.getMessage());
-            return false;
+            return "DUPLICATE: " + e.getMessage();
+        } catch (ValidationException e) {
+            System.out.println("Registration Rejected: " + e.getMessage());
+            return "VALIDATION: " + e.getMessage();
         }
     }
 
@@ -85,15 +111,18 @@ public class CompanyManager {
             return false;
         }
 
-        Company draft = new Company(existing.getCompanyId(), newName, newMinCgpa, newMaxBacklogs, newBranches);
+        ArrayList<String> safeBranches = newBranches != null ? newBranches : new ArrayList<>();
+        Company draft = new Company(existing.getCompanyId(), newName, newMinCgpa, newMaxBacklogs, safeBranches);
         try {
             validateCompanyCriteria(draft);
-            existing.setCompanyName(newName);
+            if (dbEnabled && !updateInDB(draft)) {
+                return false;
+            }
+            existing.setCompanyName(newName.trim());
             existing.setMinimumCgpa(newMinCgpa);
             existing.setMaximumBacklogs(newMaxBacklogs);
-            existing.setEligibleBranches(newBranches != null ? newBranches : new ArrayList<>());
+            existing.setEligibleBranches(safeBranches);
 
-            updateInDB(existing);
             System.out.println("Success: Company criteria updated [" + key + "].");
             return true;
         } catch (ValidationException e) {
@@ -108,7 +137,9 @@ public class CompanyManager {
             System.out.println("Lookup Error: Company ID '" + companyId + "' not found.");
             return false;
         }
-        deleteFromDB(key);
+        if (dbEnabled && !deleteFromDB(key)) {
+            return false;
+        }
         companyRegistry.remove(key);
         System.out.println("Success: Company record removed [" + key + "].");
         return true;
@@ -122,7 +153,7 @@ public class CompanyManager {
         return companyRegistry.size();
     }
 
-    private void insertIntoDB(Company c, String normalizedId) {
+    private boolean insertIntoDB(Company c, String normalizedId) {
         String sqlCompany = "INSERT INTO companies (company_id, company_name, minimum_cgpa, maximum_backlogs) " +
                             "VALUES (?, ?, ?, ?)";
         String sqlBranch  = "INSERT INTO company_branches (company_id, branch) VALUES (?, ?)";
@@ -144,18 +175,20 @@ public class CompanyManager {
                 }
             }
             conn.commit();
+            return true;
         } catch (SQLException e) {
             try { conn.rollback(); } catch (SQLException ignored) {}
             System.out.println("DB Insert Error (company): " + e.getMessage());
+            return false;
         } finally {
             try { conn.setAutoCommit(true); } catch (SQLException ignored) {}
         }
     }
 
-    private void updateInDB(Company c) {
-        String sqlCompany     = "UPDATE companies SET company_name=?, minimum_cgpa=?, maximum_backlogs=? WHERE company_id=?";
+    private boolean updateInDB(Company c) {
+        String sqlCompany      = "UPDATE companies SET company_name=?, minimum_cgpa=?, maximum_backlogs=? WHERE company_id=?";
         String sqlDeleteBranch = "DELETE FROM company_branches WHERE company_id=?";
-        String sqlBranch      = "INSERT INTO company_branches (company_id, branch) VALUES (?, ?)";
+        String sqlBranch       = "INSERT INTO company_branches (company_id, branch) VALUES (?, ?)";
         Connection conn = DBConnection.getConnection();
         try {
             conn.setAutoCommit(false);
@@ -178,21 +211,25 @@ public class CompanyManager {
                 }
             }
             conn.commit();
+            return true;
         } catch (SQLException e) {
             try { conn.rollback(); } catch (SQLException ignored) {}
             System.out.println("DB Update Error (company): " + e.getMessage());
+            return false;
         } finally {
             try { conn.setAutoCommit(true); } catch (SQLException ignored) {}
         }
     }
 
-    private void deleteFromDB(String companyId) {
+    private boolean deleteFromDB(String companyId) {
         String sql = "DELETE FROM companies WHERE company_id=?";
         try (PreparedStatement ps = DBConnection.getConnection().prepareStatement(sql)) {
             ps.setString(1, companyId);
             ps.executeUpdate();
+            return true;
         } catch (SQLException e) {
             System.out.println("DB Delete Error (company): " + e.getMessage());
+            return false;
         }
     }
 

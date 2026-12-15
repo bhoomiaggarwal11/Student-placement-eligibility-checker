@@ -58,9 +58,14 @@ public class DBInitializer {
                 "    round_name    VARCHAR(100)  NOT NULL," +
                 "    room          VARCHAR(100)  NOT NULL," +
                 "    time_slot     VARCHAR(50)   NOT NULL," +
-                "    drive_date    VARCHAR(30)   NOT NULL" +
+                "    drive_date    VARCHAR(30)   NOT NULL," +
+                "    passed        BOOLEAN       NOT NULL DEFAULT FALSE" +
                 ")"
             );
+
+            try {
+                stmt.executeUpdate("ALTER TABLE interview_slots ADD COLUMN passed BOOLEAN NOT NULL DEFAULT FALSE");
+            } catch (SQLException ignored) {}
 
             System.out.println("Database tables verified / created successfully.");
 

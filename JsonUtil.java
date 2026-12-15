@@ -54,11 +54,12 @@ public class JsonUtil {
         return String.format(
             "{\"slotId\":\"%s\",\"studentId\":\"%s\",\"studentName\":\"%s\"," +
             "\"companyName\":\"%s\",\"roundName\":\"%s\",\"room\":\"%s\"," +
-            "\"timeSlot\":\"%s\",\"date\":\"%s\"}",
+            "\"timeSlot\":\"%s\",\"date\":\"%s\",\"passed\":%b}",
             escape(slot.getSlotId()), escape(slot.getStudentId()),
             escape(slot.getStudentName()), escape(slot.getCompanyName()),
             escape(slot.getRoundName()), escape(slot.getRoom()),
-            escape(slot.getTimeSlot()), escape(slot.getDate())
+            escape(slot.getTimeSlot()), escape(slot.getDate()),
+            slot.isPassed()
         );
     }
 

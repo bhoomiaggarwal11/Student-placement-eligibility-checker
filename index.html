@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>PlacementHub - Student Placement Dashboard</title>
-  <link rel="stylesheet" href="styles.css?v=7" />
+  <link rel="stylesheet" href="styles.css?v=8" />
 </head>
 <body>
 
@@ -84,10 +84,14 @@
               <h1>Dashboard Overview</h1>
               <p>Training &amp; Placement summary at a glance</p>
             </div>
-            <button class="btn btn-primary" onclick="openModal('m-add-student')">+ Add Student</button>
+            <div class="head-buttons">
+              <button class="btn btn-outline" onclick="exportPlacementReport('csv')">Export CSV</button>
+              <button class="btn btn-outline" onclick="exportPlacementReport('txt')">Export TXT</button>
+              <button class="btn btn-primary" onclick="openModal('m-add-student')">+ Add Student</button>
+            </div>
           </div>
 
-          <!-- 4 Stat Cards -->
+          <!-- 5 Stat Cards -->
           <div class="stats-grid">
             <div class="stat-card">
               <div class="stat-label">Registered Students</div>
@@ -108,11 +112,20 @@
             </div>
 
             <div class="stat-card">
-              <div class="stat-label">Eligible Candidates</div>
+              <div class="stat-label">Eligible Students</div>
               <div class="stat-value" id="stat-eligible">0</div>
-              <div class="stat-sub">Across all drives</div>
+              <div class="stat-sub">Qualified for drives</div>
               <div class="progress-track">
                 <div class="progress-fill fill-green" id="bar-eligible"></div>
+              </div>
+            </div>
+
+            <div class="stat-card">
+              <div class="stat-label">Ineligible Students</div>
+              <div class="stat-value" id="stat-ineligible">0</div>
+              <div class="stat-sub">Not yet qualified</div>
+              <div class="progress-track">
+                <div class="progress-fill fill-red" id="bar-ineligible"></div>
               </div>
             </div>
 
@@ -131,10 +144,10 @@
             <div class="card">
               <div class="card-header">
                 <div>
-                  <h2>Academic Leaderboard</h2>
-                  <p>Top students by CGPA</p>
+                  <h2>Student Ranking (Leaderboard)</h2>
+                  <p>Ranked by CGPA from highest to lowest</p>
                 </div>
-                <button class="btn btn-light btn-sm" onclick="showPage('students')">View All</button>
+                <button class="btn btn-light btn-sm" onclick="viewRankedStudents()">View All</button>
               </div>
               <div class="table-wrap">
                 <table>
@@ -182,6 +195,8 @@
                     <th>Min CGPA</th>
                     <th>Max Backlogs</th>
                     <th>Allowed Branches</th>
+                    <th>Eligible</th>
+                    <th>Ineligible</th>
                     <th>Slots</th>
                   </tr>
                 </thead>
@@ -199,6 +214,7 @@
               <p id="students-desc">Manage registered candidates</p>
             </div>
             <div class="head-buttons">
+              <button class="btn btn-outline" id="rank-sort-btn" onclick="toggleStudentRankSort()">Rank by CGPA</button>
               <label class="btn btn-outline">
                 Import CSV
                 <input type="file" accept=".csv" hidden onchange="importStudentCsv(this)" />
@@ -207,11 +223,51 @@
             </div>
           </div>
 
+          <div class="card card-pad">
+            <div class="filter-bar">
+              <div class="form-group">
+                <label for="filter-name">Search Name / ID</label>
+                <input id="filter-name" class="input" placeholder="e.g. Aanya or S101" oninput="applyStudentFilters()" />
+              </div>
+              <div class="form-group">
+                <label for="filter-branch">Branch</label>
+                <select id="filter-branch" class="input" onchange="applyStudentFilters()">
+                  <option value="">All Branches</option>
+                  <option value="CSE">CSE</option>
+                  <option value="AIML">AIML</option>
+                  <option value="IT">IT</option>
+                  <option value="ECE">ECE</option>
+                  <option value="MECH">MECH</option>
+                  <option value="CIVIL">CIVIL</option>
+                </select>
+              </div>
+              <div class="form-group">
+                <label for="filter-cgpa">Min CGPA</label>
+                <input id="filter-cgpa" class="input" type="number" step="0.1" min="0" max="10" placeholder="e.g. 7.5" oninput="applyStudentFilters()" />
+              </div>
+              <div class="form-group">
+                <label for="filter-backlogs">Backlogs</label>
+                <select id="filter-backlogs" class="input" onchange="applyStudentFilters()">
+                  <option value="">All</option>
+                  <option value="0">0 Backlogs (Clean)</option>
+                  <option value="1">Max 1 Backlog</option>
+                  <option value="2">Max 2 Backlogs</option>
+                  <option value="gt0">Has Backlogs (&gt; 0)</option>
+                </select>
+              </div>
+              <div class="form-group">
+                <label>&nbsp;</label>
+                <button class="btn btn-light" onclick="resetStudentFilters()">Reset</button>
+              </div>
+            </div>
+          </div>
+
           <div class="card">
             <div class="table-wrap">
               <table>
                 <thead>
                   <tr>
+                    <th>Rank</th>
                     <th>Student</th>
                     <th>Branch</th>
                     <th>Sem</th>
@@ -254,6 +310,8 @@
                     <th>Min CGPA</th>
                     <th>Max Backlogs</th>
                     <th>Eligible Branches</th>
+                    <th>Eligible</th>
+                    <th>Ineligible</th>
                     <th>Actions</th>
                   </tr>
                 </thead>
@@ -581,6 +639,6 @@
   <!-- Toast Notification Container -->
   <div id="toast-box" class="toast-box"></div>
 
-  <script src="app.js?v=7"></script>
+  <script src="app.js?v=8"></script>
 </body>
 </html>

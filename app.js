@@ -8,6 +8,7 @@ let allSlots = [];
 
 // True when opened on GitHub Pages (or when Java server is offline)
 let isDemoMode = false;
+let sortStudentsByRank = false;
 
 // ==========================================
 // 1. NAVIGATION BETWEEN PAGES
@@ -131,12 +132,49 @@ function computeLocalStats() {
     }
   }
 
+  let totalIneligible = allStudents.length - eligibleCount;
+
   return {
     totalStudents: allStudents.length,
     totalCompanies: allCompanies.length,
     totalSlots: allSlots.length,
-    eligibleStudents: eligibleCount
+    eligibleStudents: eligibleCount,
+    ineligibleStudents: totalIneligible
   };
+}
+
+function countCompanyEligibility(company) {
+  let eligible = 0;
+  for (let i = 0; i < allStudents.length; i++) {
+    if (checkStudentEligible(allStudents[i], company)) {
+      eligible = eligible + 1;
+    }
+  }
+  return {
+    eligible: eligible,
+    ineligible: allStudents.length - eligible
+  };
+}
+
+function rankStudentsByCgpa(list) {
+  let sorted = list.slice();
+  sorted.sort(function (a, b) {
+    let diff = parseFloat(b.cgpa) - parseFloat(a.cgpa);
+    if (diff !== 0) {
+      return diff;
+    }
+    return parseInt(a.backlogs) - parseInt(b.backlogs);
+  });
+  return sorted;
+}
+
+function getStudentRankMap() {
+  let ranked = rankStudentsByCgpa(allStudents);
+  let rankMap = {};
+  for (let i = 0; i < ranked.length; i++) {
+    rankMap[ranked[i].id] = i + 1;
+  }
+  return rankMap;
 }
 
 function updateModeBadge(label) {
@@ -150,11 +188,14 @@ function updateDashboard(stats) {
   let totalStu = allStudents.length;
   let totalCmp = allCompanies.length;
   let totalSlots = allSlots.length;
-  let totalEligible = computeLocalStats().eligibleStudents;
+  let localStats = computeLocalStats();
+  let totalEligible = localStats.eligibleStudents;
+  let totalIneligible = localStats.ineligibleStudents;
 
   setText("stat-students", totalStu);
   setText("stat-companies", totalCmp);
   setText("stat-eligible", totalEligible);
+  setText("stat-ineligible", totalIneligible);
   setText("stat-slots", totalSlots);
 
   if (totalStu === 1) {
@@ -179,16 +220,17 @@ function updateDashboard(stats) {
   setBarWidth("bar-companies", Math.min(totalCmp * 10, 100));
   if (totalStu > 0) {
     setBarWidth("bar-eligible", Math.round((totalEligible / totalStu) * 100));
+    setBarWidth("bar-ineligible", Math.round((totalIneligible / totalStu) * 100));
   } else {
     setBarWidth("bar-eligible", 0);
+    setBarWidth("bar-ineligible", 0);
   }
   setBarWidth("bar-slots", Math.min(totalSlots * 5, 100));
 
   renderDashboardTop();
   renderBranchDistribution();
   renderDashboardCompanies();
-  renderStudentsTable(allStudents);
-  renderCompaniesTable(allCompanies);
+  searchRecords();
   renderSlotsTable();
   populateEligibilityDropdowns();
 }
@@ -203,15 +245,10 @@ function renderDashboardTop() {
     return;
   }
 
-  let sorted = allStudents.slice();
-  sorted.sort(function (a, b) {
-    return b.cgpa - a.cgpa;
-  });
-
-  let limit = Math.min(sorted.length, 6);
+  let sorted = rankStudentsByCgpa(allStudents);
   let html = "";
 
-  for (let i = 0; i < limit; i++) {
+  for (let i = 0; i < sorted.length; i++) {
     let s = sorted[i];
     let backlogBadge = "";
     if (parseInt(s.backlogs) === 0) {
@@ -277,7 +314,7 @@ function renderBranchDistribution() {
 function renderDashboardCompanies() {
   let tbody = document.getElementById("dash-cmp-tbody");
   if (allCompanies.length === 0) {
-    tbody.innerHTML = emptyRow(5, "No companies added yet");
+    tbody.innerHTML = emptyRow(7, "No companies added yet");
     return;
   }
 
@@ -302,12 +339,16 @@ function renderDashboardCompanies() {
       slotBadge = makeBadge(slotCount + " slots", "badge-green");
     }
 
+    let counts = countCompanyEligibility(c);
+
     html +=
       "<tr>" +
       "<td><strong>" + escapeHtml(c.name) + "</strong><br><span class='sub-id'>" + escapeHtml(c.id) + "</span></td>" +
       "<td>" + makeBadge("Min " + formatNumber(c.minCgpa), "badge-blue") + "</td>" +
       "<td>" + makeBadge("Max " + c.maxBacklogs, "badge-gray") + "</td>" +
       "<td>" + escapeHtml(branchText) + "</td>" +
+      "<td>" + makeBadge(counts.eligible + " Eligible", "badge-green") + "</td>" +
+      "<td>" + makeBadge(counts.ineligible + " Ineligible", "badge-red") + "</td>" +
       "<td>" + slotBadge + "</td>" +
       "</tr>";
   }
@@ -321,10 +362,11 @@ function renderDashboardCompanies() {
 function renderStudentsTable(list) {
   let tbody = document.getElementById("students-tbody");
   if (list.length === 0) {
-    tbody.innerHTML = emptyRow(9, "No students found. Add one or import a CSV.");
+    tbody.innerHTML = emptyRow(10, "No students found. Add one, adjust filters, or import a CSV.");
     return;
   }
 
+  let rankMap = getStudentRankMap();
   let html = "";
   for (let i = 0; i < list.length; i++) {
     let s = list[i];
@@ -335,8 +377,11 @@ function renderStudentsTable(list) {
       backlogHtml = makeBadge(s.backlogs + " active", "badge-red");
     }
 
+    let rankNum = rankMap[s.id] || (i + 1);
+
     html +=
       "<tr>" +
+      "<td><strong>#" + rankNum + "</strong></td>" +
       "<td><strong>" + escapeHtml(s.name) + "</strong><br><span class='sub-id'>" + escapeHtml(s.id) + "</span></td>" +
       "<td>" + makeBadge(escapeHtml(s.branch), "badge-blue") + "</td>" +
       "<td>" + s.semester + "</td>" +
@@ -357,6 +402,42 @@ function renderStudentsTable(list) {
   tbody.innerHTML = html;
 }
 
+function validateStudentPayload(payload, requireId) {
+  if (requireId && !payload.id) {
+    return "Student ID is required.";
+  }
+  if (!payload.name || payload.name.length < 2) {
+    return "Name must be at least 2 characters.";
+  }
+  if (!payload.email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(payload.email)) {
+    return "Please enter a valid email address.";
+  }
+  if (!payload.branch) {
+    return "Branch is required.";
+  }
+  let sem = parseInt(payload.semester);
+  if (isNaN(sem) || sem < 1 || sem > 8) {
+    return "Semester must be between 1 and 8.";
+  }
+  let cgpa = parseFloat(payload.cgpa);
+  if (isNaN(cgpa) || cgpa < 0 || cgpa > 10) {
+    return "CGPA must be between 0 and 10.";
+  }
+  let bl = parseInt(payload.backlogs);
+  if (isNaN(bl) || bl < 0) {
+    return "Backlogs cannot be negative.";
+  }
+  let apt = parseInt(payload.aptitudeScore);
+  if (isNaN(apt) || apt < 0 || apt > 100) {
+    return "Aptitude score must be between 0 and 100.";
+  }
+  let tech = parseInt(payload.technicalScore);
+  if (isNaN(tech) || tech < 0 || tech > 100) {
+    return "Technical score must be between 0 and 100.";
+  }
+  return null;
+}
+
 async function addStudent() {
   let payload = {
     id: getValue("as-id").toUpperCase(),
@@ -371,8 +452,9 @@ async function addStudent() {
     technicalScore: getValue("as-tech") || "0"
   };
 
-  if (!payload.id || !payload.name || !payload.email) {
-    showToast("ID, Name, and Email are required.", "err");
+  let validationError = validateStudentPayload(payload, true);
+  if (validationError) {
+    showToast(validationError, "err");
     return;
   }
 
@@ -466,8 +548,9 @@ async function updateStudent() {
     technicalScore: getValue("es-tech") || "0"
   };
 
-  if (!payload.name || !payload.email) {
-    showToast("Name and Email are required.", "err");
+  let validationError = validateStudentPayload(payload, false);
+  if (validationError) {
+    showToast(validationError, "err");
     return;
   }
 
@@ -555,7 +638,7 @@ async function deleteStudent(id) {
 function renderCompaniesTable(list) {
   let tbody = document.getElementById("companies-tbody");
   if (list.length === 0) {
-    tbody.innerHTML = emptyRow(5, "No companies found. Add one to get started.");
+    tbody.innerHTML = emptyRow(7, "No companies found. Add one to get started.");
     return;
   }
 
@@ -571,17 +654,36 @@ function renderCompaniesTable(list) {
       branchesHtml = makeBadge("All Branches", "badge-gray");
     }
 
+    let counts = countCompanyEligibility(c);
+
     html +=
       "<tr>" +
       "<td><strong>" + escapeHtml(c.name) + "</strong><br><span class='sub-id'>" + escapeHtml(c.id) + "</span></td>" +
       "<td>" + makeBadge("Min " + formatNumber(c.minCgpa), "badge-blue") + "</td>" +
       "<td>" + makeBadge("Max " + c.maxBacklogs, "badge-gray") + "</td>" +
       "<td>" + branchesHtml + "</td>" +
+      "<td>" + makeBadge(counts.eligible + " Eligible", "badge-green") + "</td>" +
+      "<td>" + makeBadge(counts.ineligible + " Ineligible", "badge-red") + "</td>" +
       "<td><button class='btn btn-danger btn-sm' onclick=\"deleteCompany('" + escapeHtml(c.id) + "')\">Delete</button></td>" +
       "</tr>";
   }
 
   tbody.innerHTML = html;
+}
+
+function validateCompanyPayload(payload) {
+  if (!payload.id || !payload.name) {
+    return "Company ID and Name are required.";
+  }
+  let minCgpa = parseFloat(payload.minCgpa);
+  if (isNaN(minCgpa) || minCgpa < 0 || minCgpa > 10) {
+    return "Minimum CGPA must be between 0 and 10.";
+  }
+  let maxBl = parseInt(payload.maxBacklogs);
+  if (isNaN(maxBl) || maxBl < 0) {
+    return "Max Backlogs cannot be negative.";
+  }
+  return null;
 }
 
 async function addCompany() {
@@ -593,8 +695,9 @@ async function addCompany() {
     branches: getValue("ac-br")
   };
 
-  if (!payload.id || !payload.name) {
-    showToast("Company ID and Name are required.", "err");
+  let validationError = validateCompanyPayload(payload);
+  if (validationError) {
+    showToast(validationError, "err");
     return;
   }
 
@@ -821,17 +924,21 @@ async function evaluateEligibility() {
       "<div class='verdict-reason'>" + escapeHtml(student.name) + " qualifies for " + escapeHtml(company.name) + "</div>" +
       "</div>";
   } else {
-    let reason = "Branch is not in eligible list.";
+    let reasons = [];
     if (!cgpaPass) {
-      reason = "CGPA is below the minimum requirement.";
-    } else if (!backlogPass) {
-      reason = "Too many active backlogs.";
+      reasons.push("CGPA " + formatNumber(sCgpa) + " is below cutoff " + formatNumber(cCgpa));
+    }
+    if (!backlogPass) {
+      reasons.push("Active backlogs (" + sBacklogs + ") exceed limit (" + cBacklogs + ")");
+    }
+    if (!branchPass) {
+      reasons.push("Branch " + student.branch + " is not in allowed list (" + allowedText + ")");
     }
 
     resultHtml +=
       "<div class='verdict-box verdict-fail'>" +
       "Does Not Meet Criteria" +
-      "<div class='verdict-reason'>" + reason + "</div>" +
+      "<div class='verdict-reason'>" + escapeHtml(reasons.join("; ")) + "</div>" +
       "</div>";
   }
 
@@ -850,7 +957,8 @@ async function evaluateEligibility() {
     eligibleList = await response.json();
   }
 
-  setText("elig-count-badge", eligibleList.length + " candidates");
+  let ineligibleCount = allStudents.length - eligibleList.length;
+  setText("elig-count-badge", eligibleList.length + " eligible · " + ineligibleCount + " ineligible");
 
   let tbody = document.getElementById("elig-tbody");
   if (eligibleList.length === 0) {
@@ -858,9 +966,7 @@ async function evaluateEligibility() {
     return;
   }
 
-  eligibleList.sort(function (a, b) {
-    return b.cgpa - a.cgpa;
-  });
+  eligibleList = rankStudentsByCgpa(eligibleList);
 
   let rowsHtml = "";
   for (let i = 0; i < eligibleList.length; i++) {
@@ -980,25 +1086,53 @@ function getNextSlotNumber() {
   return maxNum + 1;
 }
 
-function toggleSlotPass(slotId) {
+async function toggleSlotPass(slotId) {
+  let targetSlot = null;
   for (let i = 0; i < allSlots.length; i++) {
     if (allSlots[i].slotId === slotId) {
-      allSlots[i].passed = !allSlots[i].passed;
-      if (isDemoMode) {
-        saveDemoData();
+      targetSlot = allSlots[i];
+      break;
+    }
+  }
+  if (!targetSlot) {
+    return;
+  }
+
+  let nextPassed = !targetSlot.passed;
+
+  if (!isDemoMode) {
+    try {
+      let response = await fetch(API_URL + "/slots/" + encodeURIComponent(slotId) + "/result", {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ passed: nextPassed })
+      });
+      let data = await response.json();
+      if (!response.ok) {
+        showToast(data.message || "Could not update interview result.", "err");
+        return;
       }
-      renderSlotsTable();
-      if (allSlots[i].passed) {
-        showToast(allSlots[i].studentName + " marked Passed in Round 1.", "ok");
-      } else {
-        showToast(allSlots[i].studentName + " marked Pending in Round 1.", "info");
-      }
+      targetSlot.passed = nextPassed;
+      showToast(data.message, nextPassed ? "ok" : "info");
+      loadAllData();
+      return;
+    } catch (err) {
+      showToast("Cannot reach server. Make sure Java Main is running on port 8080.", "err");
       return;
     }
   }
+
+  targetSlot.passed = nextPassed;
+  saveDemoData();
+  renderSlotsTable();
+  if (targetSlot.passed) {
+    showToast(targetSlot.studentName + " marked Passed in Round 1.", "ok");
+  } else {
+    showToast(targetSlot.studentName + " marked Pending in Round 1.", "info");
+  }
 }
 
-function autoScheduleSlots() {
+async function autoScheduleSlots() {
   let companyId = getValue("sch-cmp-select");
   let roundName = getValue("sch-round") || "Round 1";
   let driveDate = getValue("sch-date") || new Date().toISOString().split("T")[0];
@@ -1011,6 +1145,30 @@ function autoScheduleSlots() {
   let company = findById(allCompanies, companyId);
   if (!company) {
     showToast("Please add and select a company first.", "err");
+    return;
+  }
+
+  if (!isDemoMode) {
+    try {
+      let response = await fetch(API_URL + "/slots/schedule", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          companyId: company.id,
+          roundName: roundName,
+          date: driveDate
+        })
+      });
+      let data = await response.json();
+      if (response.ok) {
+        showToast(data.message, data.scheduledCount > 0 ? "ok" : "info");
+        loadAllData();
+      } else {
+        showToast(data.message || "Scheduling failed.", "err");
+      }
+    } catch (err) {
+      showToast("Cannot reach server. Make sure Java Main is running on port 8080.", "err");
+    }
     return;
   }
 
@@ -1180,26 +1338,92 @@ async function clearAllSlots() {
 }
 
 // ==========================================
-// 8. SEARCH & CSV IMPORT
+// 8. SEARCH, FILTERS, RANKING & REPORTS
 // ==========================================
-function searchRecords() {
-  let query = getValue("search-input").toLowerCase();
+function toggleStudentRankSort() {
+  sortStudentsByRank = !sortStudentsByRank;
+  let btn = document.getElementById("rank-sort-btn");
+  if (btn) {
+    btn.textContent = sortStudentsByRank ? "Default Order" : "Rank by CGPA";
+  }
+  applyStudentFilters();
+}
 
+function viewRankedStudents() {
+  sortStudentsByRank = true;
+  let btn = document.getElementById("rank-sort-btn");
+  if (btn) {
+    btn.textContent = "Default Order";
+  }
+  showPage("students");
+  applyStudentFilters();
+}
+
+function applyStudentFilters() {
+  let topQuery = getValue("search-input").toLowerCase();
+  let nameQuery = getValue("filter-name").toLowerCase();
+  let branchFilter = getValue("filter-branch").toUpperCase();
+  let minCgpaStr = getValue("filter-cgpa");
+  let backlogFilter = getValue("filter-backlogs");
+
+  let filtered = [];
+  for (let i = 0; i < allStudents.length; i++) {
+    let s = allStudents[i];
+    let searchable = (s.id + " " + s.name + " " + s.branch + " " + s.email).toLowerCase();
+
+    if (topQuery && searchable.indexOf(topQuery) === -1) {
+      continue;
+    }
+    if (nameQuery && (s.id + " " + s.name).toLowerCase().indexOf(nameQuery) === -1) {
+      continue;
+    }
+    if (branchFilter && String(s.branch || "").toUpperCase() !== branchFilter) {
+      continue;
+    }
+    if (minCgpaStr !== "") {
+      let minCgpa = parseFloat(minCgpaStr);
+      if (!isNaN(minCgpa) && parseFloat(s.cgpa) < minCgpa) {
+        continue;
+      }
+    }
+
+    let bl = parseInt(s.backlogs) || 0;
+    if (backlogFilter === "0" && bl !== 0) {
+      continue;
+    } else if (backlogFilter === "1" && bl > 1) {
+      continue;
+    } else if (backlogFilter === "2" && bl > 2) {
+      continue;
+    } else if (backlogFilter === "gt0" && bl <= 0) {
+      continue;
+    }
+
+    filtered.push(s);
+  }
+
+  if (sortStudentsByRank) {
+    filtered = rankStudentsByCgpa(filtered);
+  }
+
+  renderStudentsTable(filtered);
+}
+
+function resetStudentFilters() {
+  setValue("filter-name", "");
+  setValue("filter-branch", "");
+  setValue("filter-cgpa", "");
+  setValue("filter-backlogs", "");
+  applyStudentFilters();
+}
+
+function searchRecords() {
+  applyStudentFilters();
+
+  let query = getValue("search-input").toLowerCase();
   if (!query) {
-    renderStudentsTable(allStudents);
     renderCompaniesTable(allCompanies);
     return;
   }
-
-  let filteredStudents = [];
-  for (let i = 0; i < allStudents.length; i++) {
-    let s = allStudents[i];
-    let text = (s.id + " " + s.name + " " + s.branch + " " + s.email).toLowerCase();
-    if (text.indexOf(query) !== -1) {
-      filteredStudents.push(s);
-    }
-  }
-  renderStudentsTable(filteredStudents);
 
   let filteredCompanies = [];
   for (let i = 0; i < allCompanies.length; i++) {
@@ -1210,6 +1434,102 @@ function searchRecords() {
     }
   }
   renderCompaniesTable(filteredCompanies);
+}
+
+function escapeCsvCell(value) {
+  let text = String(value === null || value === undefined ? "" : value);
+  if (text.indexOf(",") !== -1 || text.indexOf("\"") !== -1 || text.indexOf("\n") !== -1) {
+    return "\"" + text.replace(/\"/g, "\"\"") + "\"";
+  }
+  return text;
+}
+
+function exportPlacementReport(format) {
+  if (allStudents.length === 0 && allCompanies.length === 0) {
+    showToast("Add students and companies before exporting a report.", "err");
+    return;
+  }
+
+  let stats = computeLocalStats();
+  let rankedStudents = rankStudentsByCgpa(allStudents);
+  let output = "";
+
+  if (format === "csv") {
+    output += "Section,CompanyID,CompanyName,StudentID,StudentName,Branch,CGPA,Backlogs,EligibleCount,IneligibleCount,Notes\n";
+    output += "SUMMARY,-,-,-,-,-,-,-," + stats.eligibleStudents + "," + stats.ineligibleStudents + ",TotalStudents=" + stats.totalStudents + ";TotalCompanies=" + stats.totalCompanies + "\n";
+
+    for (let i = 0; i < allCompanies.length; i++) {
+      let c = allCompanies[i];
+      let counts = countCompanyEligibility(c);
+      output += "COMPANY_STATS," + escapeCsvCell(c.id) + "," + escapeCsvCell(c.name) + ",-,-,-,-,-," + counts.eligible + "," + counts.ineligible + ",MinCGPA=" + formatNumber(c.minCgpa) + "\n";
+
+      for (let j = 0; j < rankedStudents.length; j++) {
+        let s = rankedStudents[j];
+        if (checkStudentEligible(s, c)) {
+          output += "ELIGIBLE_STUDENT," + escapeCsvCell(c.id) + "," + escapeCsvCell(c.name) + "," + escapeCsvCell(s.id) + "," + escapeCsvCell(s.name) + "," + escapeCsvCell(s.branch) + "," + formatNumber(s.cgpa) + "," + s.backlogs + "," + counts.eligible + "," + counts.ineligible + ",ELIGIBLE\n";
+        }
+      }
+    }
+    downloadTextFile("placement_report.csv", output, "text/csv");
+    showToast("Exported placement_report.csv", "ok");
+    return;
+  }
+
+  output += "============================================================\n";
+  output += "           PLACEMENTHUB - PLACEMENT & ELIGIBILITY REPORT     \n";
+  output += "============================================================\n";
+  output += "Total Students      : " + stats.totalStudents + "\n";
+  output += "Total Companies     : " + stats.totalCompanies + "\n";
+  output += "Eligible Students   : " + stats.eligibleStudents + "\n";
+  output += "Ineligible Students : " + stats.ineligibleStudents + "\n";
+  output += "Interview Slots     : " + stats.totalSlots + "\n";
+  output += "============================================================\n\n";
+
+  output += "STUDENT RANKING (BY CGPA)\n";
+  output += "------------------------------------------------------------\n";
+  for (let i = 0; i < rankedStudents.length; i++) {
+    let s = rankedStudents[i];
+    output += "#" + (i + 1) + " | " + s.id + " | " + s.name + " | " + s.branch + " | CGPA: " + formatNumber(s.cgpa) + " | Backlogs: " + s.backlogs + "\n";
+  }
+
+  output += "\nCOMPANY-WISE ELIGIBLE STUDENTS & STATS\n";
+  output += "------------------------------------------------------------\n";
+  for (let i = 0; i < allCompanies.length; i++) {
+    let c = allCompanies[i];
+    let counts = countCompanyEligibility(c);
+    output += "\nCompany: " + c.name + " (" + c.id + ") | Min CGPA: " + formatNumber(c.minCgpa) + " | Max Backlogs: " + c.maxBacklogs + "\n";
+    output += "Eligible: " + counts.eligible + " | Ineligible: " + counts.ineligible + "\n";
+
+    let found = 0;
+    for (let j = 0; j < rankedStudents.length; j++) {
+      let s = rankedStudents[j];
+      if (checkStudentEligible(s, c)) {
+        output += "  - " + s.id + " | " + s.name + " (" + s.branch + ") | CGPA: " + formatNumber(s.cgpa) + "\n";
+        found = found + 1;
+      }
+    }
+    if (found === 0) {
+      output += "  (No eligible students)\n";
+    }
+  }
+
+  downloadTextFile("placement_report.txt", output, "text/plain");
+  showToast("Exported placement_report.txt", "ok");
+}
+
+function downloadTextFile(filename, content, mimeType) {
+  if (typeof Blob === "undefined" || typeof URL === "undefined" || !URL.createObjectURL) {
+    return;
+  }
+  let blob = new Blob([content], { type: mimeType });
+  let url = URL.createObjectURL(blob);
+  let link = document.createElement("a");
+  link.href = url;
+  link.download = filename;
+  document.body.appendChild(link);
+  link.click();
+  document.body.removeChild(link);
+  URL.revokeObjectURL(url);
 }
 
 function splitCsvRow(line) {
@@ -1255,6 +1575,11 @@ async function importStudentCsv(input) {
       col[headers[i].toLowerCase()] = i;
     }
 
+    if (col["studentid"] === undefined || col["name"] === undefined || col["branch"] === undefined) {
+      showToast("CSV must include studentId, name, and branch columns.", "err");
+      return;
+    }
+
     let added = 0;
     let skipped = 0;
 
@@ -1263,28 +1588,45 @@ async function importStudentCsv(input) {
       if (!line) continue;
 
       let cells = splitCsvRow(line);
-      let id = (cells[col["studentid"]] || "").toUpperCase();
-      let name = cells[col["name"]] || "";
+      let id = (cells[col["studentid"]] || "").trim().toUpperCase();
+      let name = (cells[col["name"]] || "").trim();
+      let branch = (cells[col["branch"]] || "").trim().toUpperCase();
+      let email = col["email"] !== undefined && (cells[col["email"]] || "").trim()
+        ? (cells[col["email"]] || "").trim()
+        : id.toLowerCase() + "@placement.edu";
+      let phone = col["phone"] !== undefined && (cells[col["phone"]] || "").trim()
+        ? (cells[col["phone"]] || "").trim()
+        : "0000000000";
 
-      if (!id || !name || findById(allStudents, id)) {
+      let candidate = {
+        id: id,
+        name: name,
+        email: email,
+        phone: phone,
+        branch: branch,
+        semester: cells[col["semester"]] || "",
+        cgpa: cells[col["cgpa"]] || "",
+        backlogs: cells[col["backlogs"]] || "0",
+        aptitudeScore: col["aptitudescore"] !== undefined && cells[col["aptitudescore"]] !== "" ? cells[col["aptitudescore"]] : "0",
+        technicalScore: col["technicalscore"] !== undefined && cells[col["technicalscore"]] !== "" ? cells[col["technicalscore"]] : "0"
+      };
+
+      if (findById(allStudents, id) || validateStudentPayload(candidate, true) !== null) {
         skipped = skipped + 1;
         continue;
       }
-
-      let email = col["email"] !== undefined ? cells[col["email"]] : id.toLowerCase() + "@placement.edu";
-      let phone = col["phone"] !== undefined ? cells[col["phone"]] : "0000000000";
 
       allStudents.push({
         id: id,
         name: name,
         email: email,
         phone: phone,
-        branch: (cells[col["branch"]] || "CSE").toUpperCase(),
-        semester: parseInt(cells[col["semester"]] || "1"),
-        cgpa: parseFloat(cells[col["cgpa"]] || "0"),
-        backlogs: parseInt(cells[col["backlogs"]] || "0"),
-        aptitudeScore: parseInt(cells[col["aptitudescore"]] || "0"),
-        technicalScore: parseInt(cells[col["technicalscore"]] || "0")
+        branch: branch,
+        semester: parseInt(candidate.semester),
+        cgpa: parseFloat(candidate.cgpa),
+        backlogs: parseInt(candidate.backlogs),
+        aptitudeScore: parseInt(candidate.aptitudeScore),
+        technicalScore: parseInt(candidate.technicalScore)
       });
       added = added + 1;
     }
@@ -1337,6 +1679,11 @@ async function importCompanyCsv(input) {
       col[headers[i].toLowerCase()] = i;
     }
 
+    if (col["companyid"] === undefined || col["companyname"] === undefined) {
+      showToast("CSV must include companyId and companyName columns.", "err");
+      return;
+    }
+
     let added = 0;
     let skipped = 0;
 
@@ -1345,10 +1692,19 @@ async function importCompanyCsv(input) {
       if (!line) continue;
 
       let cells = splitCsvRow(line);
-      let id = (cells[col["companyid"]] || "").toUpperCase();
-      let name = cells[col["companyname"]] || "";
+      let id = (cells[col["companyid"]] || "").trim().toUpperCase();
+      let name = (cells[col["companyname"]] || "").trim();
+      let minCgpaStr = cells[col["mincgpa"]] || "";
+      let maxBlStr = cells[col["maxbacklogs"]] || "0";
 
-      if (!id || !name || findById(allCompanies, id)) {
+      let cmpCheck = {
+        id: id,
+        name: name,
+        minCgpa: minCgpaStr,
+        maxBacklogs: maxBlStr
+      };
+
+      if (findById(allCompanies, id) || validateCompanyPayload(cmpCheck) !== null) {
         skipped = skipped + 1;
         continue;
       }
@@ -1366,8 +1722,8 @@ async function importCompanyCsv(input) {
       allCompanies.push({
         id: id,
         name: name,
-        minCgpa: parseFloat(cells[col["mincgpa"]] || "0"),
-        maxBacklogs: parseInt(cells[col["maxbacklogs"]] || "0"),
+        minCgpa: parseFloat(minCgpaStr),
+        maxBacklogs: parseInt(maxBlStr),
         branches: branchList
       });
       added = added + 1;
