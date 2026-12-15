@@ -20,12 +20,11 @@ The script creates the `placement_db` database and all 4 tables in one shot.
 `DBInitializer.java` will also auto-create tables on first run if they don't exist yet.
 
 ## 3. Configure credentials
-Set environment variables before running the server (never commit real passwords to source code):
-```powershell
-$env:DB_USER="root"
-$env:DB_PASSWORD="your_mysql_password"
+Open `DBConnection.java` and set your MySQL username and password:
+```java
+private static final String USER     = "root";
+private static final String PASSWORD = "root";
 ```
-Or copy `.env.example` to `.env` (which is ignored by Git) and fill in `DB_USER` and `DB_PASSWORD`.
 
 ## 4. Download the MySQL JDBC driver
 Download `mysql-connector-j-<version>.jar` from:
