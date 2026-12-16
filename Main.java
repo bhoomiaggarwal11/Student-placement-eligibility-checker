@@ -23,5 +23,5 @@ public class Main {
 
         AppServer.start(studentManager, companyManager, scheduler);
     }
-//hello world
+
 }
